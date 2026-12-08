@@ -1,0 +1,68 @@
+sequenceDiagram
+    actor Client as React + MUI Frontend
+    participant Nginx as Nginx Proxy
+    participant API as FastAPI Router
+    participant AuthGuard as JWT Auth Dependency
+    participant AuthSvc as Auth Service
+    participant TaskSvc as Task Service
+    participant ForecastSvc as Forecasting Service
+    participant DB as PostgreSQL (SQLAlchemy)
+
+    %% 1. Login & Password Verification
+    rect rgb(245, 248, 255)
+        Note over Client,DB: 1. Authentication (Argon2 Verification -> JWT)
+        Client->>Nginx: POST /api/auth/login (email, password)
+        Nginx->>API: Forward request
+        API->>AuthSvc: authenticate_user(email, password)
+        AuthSvc->>DB: SELECT * FROM users WHERE email = :email
+        DB-->>AuthSvc: User record (hashed_password)
+        AuthSvc->>AuthSvc: verify_password(plain, hashed) [Argon2]
+        alt Invalid credentials
+            AuthSvc-->>API: Raise 401 Unauthorized
+            API-->>Client: 401 Unauthorized
+        else Valid credentials
+            AuthSvc->>AuthSvc: create_access_token(user.id, exp)
+            AuthSvc-->>API: Signed JWT
+            API-->>Client: 200 OK { access_token, token_type }
+        end
+    end
+
+    %% 2. Invalid / Expired JWT Handling
+    rect rgb(255, 245, 245)
+        Note over Client,AuthGuard: 2. Invalid or Expired JWT Handling
+        Client->>Nginx: GET /api/tasks (Missing / Expired / Invalid JWT)
+        Nginx->>API: Forward request
+        API->>AuthGuard: get_current_user(token)
+        AuthGuard->>AuthSvc: decode_access_token(token)
+        AuthSvc-->>AuthGuard: InvalidTokenError / ExpiredSignatureError
+        AuthGuard-->>Client: 401 Unauthorized
+    end
+
+    %% 3. Cross-User Access Prevention (IDOR)
+    rect rgb(255, 250, 240)
+        Note over Client,DB: 3. Cross-User Access Prevention (User B -> User A's Task)
+        Client->>Nginx: GET /api/tasks/{task_a_id} (User B JWT)
+        Nginx->>API: Forward request
+        API->>AuthGuard: Validate JWT -> current_user = User B
+        API->>TaskSvc: get_task_for_user(user_b.id, task_a_id)
+        TaskSvc->>DB: SELECT * FROM tasks WHERE id = :task_a_id AND user_id = :user_b_id
+        DB-->>TaskSvc: No rows returned
+        TaskSvc-->>API: Raise 404 Not Found
+        API-->>Client: 404 Not Found
+    end
+
+    %% 4. Authenticated Forecasting
+    rect rgb(245, 255, 248)
+        Note over Client,DB: 4. Authenticated 7-Day Forecast (Composite Partial Index)
+        Client->>Nginx: GET /api/forecast (Valid JWT)
+        Nginx->>API: Forward request
+        API->>AuthGuard: Validate JWT -> current_user
+        API->>ForecastSvc: get_user_forecast(current_user.id, window=28)
+        ForecastSvc->>DB: Aggregate UTC daily completions using idx_tasks_user_completed
+        DB-->>ForecastSvc: Daily completion counts (28-day window excluding today)
+        ForecastSvc->>ForecastSvc: Fill zero-completion days
+        ForecastSvc->>ForecastSvc: Compute 28-day historical moving average
+        ForecastSvc->>ForecastSvc: Project daily average over next 7 days
+        ForecastSvc-->>API: ForecastResponse
+        API-->>Client: 200 OK { historical_daily, daily_predictions, predicted_7_day_total, methodology }
+    end

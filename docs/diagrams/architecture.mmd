@@ -1,0 +1,50 @@
+flowchart TB
+    User([Browser / Researcher])
+
+    subgraph Runtime["Application Runtime (Docker Compose)"]
+        subgraph FrontendContainer["Frontend Container (Nginx + React SPA)"]
+            Nginx[Nginx Reverse Proxy & Static Server]
+            SPA[React + TypeScript + Material UI]
+        end
+
+        subgraph BackendContainer["Backend Container (FastAPI Modular Monolith)"]
+            Routers[API Routers: Auth, Tasks, Analytics]
+            AuthGuard[JWT Auth Dependency]
+            AuthSvc[Auth Service: Argon2 & PyJWT]
+            TaskSvc[Task Service: CRUD & Ownership Enforcement]
+            StatsSvc[Statistics Service]
+            ForecastSvc[Forecasting Service: 28-Day Moving Avg]
+            DAL[SQLAlchemy 2.0 Data Access Layer]
+        end
+
+        subgraph DatabaseContainer["Database Container (PostgreSQL 16)"]
+            UsersTable[(users)]
+            TasksTable[(tasks\nPartial Index: idx_tasks_user_completed\nON user_id, completed_at WHERE status = 'done')]
+        end
+    end
+
+    subgraph Infra["CI/CD & Deployment Infrastructure (Non-Runtime)"]
+        GitHub[GitHub Primary Repository]
+        GitLabCI[GitLab CI/CD: Test, Typecheck, Build]
+        EC2[AWS EC2: SHA-Tagged Deploy & Rollback]
+        Render[Render.com: Optional Live Demo]
+    end
+
+    User -->|HTTP/HTTPS| Nginx
+    Nginx -->|Static Assets| SPA
+    Nginx -->|/api/* Proxy| Routers
+    Routers --> AuthGuard
+    Routers --> AuthSvc
+    AuthGuard --> TaskSvc
+    AuthGuard --> StatsSvc
+    AuthGuard --> ForecastSvc
+    AuthSvc --> DAL
+    TaskSvc --> DAL
+    StatsSvc --> DAL
+    ForecastSvc --> DAL
+    DAL --> UsersTable
+    DAL --> TasksTable
+
+    GitHub -.->|Mirror Push| GitLabCI
+    GitLabCI -.->|Immutable SHA Images| EC2
+    GitHub -.->|Optional Deploy| Render

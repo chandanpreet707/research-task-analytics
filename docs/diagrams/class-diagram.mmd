@@ -1,0 +1,76 @@
+classDiagram
+    class User {
+        +UUID id
+        +String email
+        +String hashed_password
+        +DateTime created_at
+    }
+
+    class Task {
+        +UUID id
+        +UUID user_id
+        +String title
+        +String description
+        +TaskStatus status
+        +TaskPriority priority
+        +DateTime created_at
+        +DateTime completed_at
+    }
+
+    class TaskStatus {
+        <<enumeration>>
+        todo
+        in-progress
+        done
+    }
+
+    class TaskPriority {
+        <<enumeration>>
+        low
+        medium
+        high
+    }
+
+    class AuthService {
+        +hash_password(plain_password: str) str
+        +verify_password(plain_password: str, hashed_password: str) bool
+        +create_access_token(user_id: UUID) str
+        +decode_access_token(token: str) UUID
+        +register_user(email: str, password: str) User
+        +authenticate_user(email: str, password: str) str
+    }
+
+    class TaskService {
+        +list_tasks(user_id: UUID, filters) list~Task~
+        +get_task_for_user(user_id: UUID, task_id: UUID) Task
+        +create_task(user_id: UUID, payload) Task
+        +update_task(user_id: UUID, task_id: UUID, payload) Task
+        +delete_task(user_id: UUID, task_id: UUID) None
+    }
+
+    class StatsService {
+        +get_user_stats(user_id: UUID) StatsSummary
+    }
+
+    class ForecastService {
+        +compute_moving_average(daily_counts: list~int~) float
+        +get_user_forecast(user_id: UUID, window_days: int) ForecastResult
+    }
+
+    class SQLAlchemyRepository {
+        +Session db
+        +get_user_by_email(email: str) User
+        +query_user_tasks(user_id: UUID) list~Task~
+        +get_task_by_id_and_user(task_id: UUID, user_id: UUID) Task
+        +aggregate_daily_completions(user_id: UUID, start_utc, end_utc) list
+    }
+
+    User "1" --> "0..*" Task : owns
+    Task --> TaskStatus : status
+    Task --> TaskPriority : priority
+    AuthService --> SQLAlchemyRepository : uses
+    TaskService --> SQLAlchemyRepository : enforces ownership
+    StatsService --> SQLAlchemyRepository : queries
+    ForecastService --> SQLAlchemyRepository : aggregates
+    SQLAlchemyRepository ..> User : persists
+    SQLAlchemyRepository ..> Task : persists
