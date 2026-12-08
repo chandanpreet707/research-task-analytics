@@ -5,8 +5,10 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.models.user import User
+from app.repositories.task_repository import TaskRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService, InvalidTokenError
+from app.services.task_service import TaskService
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -16,6 +18,10 @@ def get_auth_service(
     settings: Settings = Depends(get_settings),
 ) -> AuthService:
     return AuthService(user_repo=UserRepository(db), settings=settings)
+
+
+def get_task_service(db: Session = Depends(get_db)) -> TaskService:
+    return TaskService(task_repo=TaskRepository(db))
 
 
 def get_current_user(
