@@ -3,7 +3,18 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, String, Text, Uuid, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    Uuid,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -35,6 +46,12 @@ class Task(Base):
             "(status = 'done' AND completed_at IS NOT NULL) OR "
             "(status <> 'done' AND completed_at IS NULL)",
             name="ck_tasks_completed_at_matches_status",
+        ),
+        Index(
+            "idx_tasks_user_completed",
+            "user_id",
+            "completed_at",
+            postgresql_where=text("status = 'done'"),
         ),
     )
 

@@ -1,5 +1,6 @@
 import uuid
 from dataclasses import dataclass
+from datetime import date, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -67,3 +68,45 @@ class AnalyticsRepository:
                 else None
             ),
         )
+
+    def get_daily_completion_counts_in_window(
+        self,
+        user_id: uuid.UUID,
+        start_utc: datetime,
+        end_utc: datetime,
+    ) -> dict[date, int]:
+        """Aggregate completed tasks per UTC day directly in PostgreSQL."""
+        utc_day = func.date(func.timezone("UTC", Task.completed_at)).label("utc_day")
+
+        stmt = (
+            select(
+                utc_day,
+                func.count().label("completed_count"),
+            )
+            .where(
+                Task.user_id == user_id,
+                Task.status == TaskStatus.DONE,
+                Task.completed_at >= start_utc,
+                Task.completed_at < end_utc,
+            )
+            .group_by(utc_day)
+            .order_by(utc_day.asc())
+        )
+
+        rows = self.db.execute(stmt).all()
+        return {row.utc_day: int(row.completed_count) for row in rows}
+
+    def get_completed_timestamps_in_window(
+        self,
+        user_id: uuid.UUID,
+        start_utc: datetime,
+        end_utc: datetime,
+    ) -> list[datetime]:
+        """Fetch only completed_at timestamps for Python-side baseline benchmarking."""
+        stmt = select(Task.completed_at).where(
+            Task.user_id == user_id,
+            Task.status == TaskStatus.DONE,
+            Task.completed_at >= start_utc,
+            Task.completed_at < end_utc,
+        )
+        return [ts for ts in self.db.scalars(stmt).all() if ts is not None]

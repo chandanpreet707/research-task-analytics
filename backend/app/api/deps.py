@@ -9,6 +9,7 @@ from app.repositories.analytics_repository import AnalyticsRepository
 from app.repositories.task_repository import TaskRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService, InvalidTokenError
+from app.services.forecast_service import ForecastService
 from app.services.stats_service import StatsService
 from app.services.task_service import TaskService
 
@@ -28,6 +29,10 @@ def get_task_service(db: Session = Depends(get_db)) -> TaskService:
 
 def get_stats_service(db: Session = Depends(get_db)) -> StatsService:
     return StatsService(analytics_repo=AnalyticsRepository(db))
+
+
+def get_forecast_service(db: Session = Depends(get_db)) -> ForecastService:
+    return ForecastService(analytics_repo=AnalyticsRepository(db))
 
 
 def get_current_user(

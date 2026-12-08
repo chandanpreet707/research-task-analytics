@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
@@ -8,6 +9,7 @@ class Settings(BaseSettings):
     # Application
     app_name: str = "Research Task Analytics API"
     api_prefix: str = "/api"
+    forecast_aggregation_mode: Literal["sql", "python"] = "sql"
 
     # PostgreSQL (single source of truth)
     postgres_user: str = "research_user"
