@@ -1,0 +1,116 @@
+import { useState, type FormEvent } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Container,
+  Link,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import AnalyticsOutlinedIcon from '@mui/icons-material/AnalyticsOutlined';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { extractApiError } from '../api/client';
+import { useAuth } from '../context/AuthContext';
+
+export function LoginPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+
+    if (!email.trim() || !password) {
+      setError('Please enter both your email address and password.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await login(email.trim(), password);
+      navigate('/', { replace: true });
+    } catch (err) {
+      setError(extractApiError(err, 'Unable to sign in. Check your credentials.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        bgcolor: 'background.default',
+        py: 4,
+      }}
+    >
+      <Container maxWidth="xs">
+        <Paper sx={{ p: 4 }}>
+          <Stack spacing={3}>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+              <AnalyticsOutlinedIcon color="primary" fontSize="large" />
+              <Box>
+                <Typography variant="h6">Research Task Analytics</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Sign in to your research workspace
+                </Typography>
+              </Box>
+            </Stack>
+
+            {error && <Alert severity="error">{error}</Alert>}
+
+            <Box component="form" onSubmit={handleSubmit} noValidate>
+              <Stack spacing={2.5}>
+                <TextField
+                  label="Email address"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  fullWidth
+                  autoComplete="email"
+                  autoFocus
+                />
+                <TextField
+                  label="Password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  fullWidth
+                  autoComplete="current-password"
+                />
+                <Button
+                  type="submit"
+                  variant="contained"
+                  size="large"
+                  fullWidth
+                  disabled={submitting}
+                >
+                  {submitting ? 'Signing in...' : 'Sign In'}
+                </Button>
+              </Stack>
+            </Box>
+
+            <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+              New researcher?{' '}
+              <Link component={RouterLink} to="/register" underline="hover">
+                Create an account
+              </Link>
+            </Typography>
+          </Stack>
+        </Paper>
+      </Container>
+    </Box>
+  );
+}

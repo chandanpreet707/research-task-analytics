@@ -1,0 +1,294 @@
+import {
+  Alert,
+  Box,
+  Button,
+  Paper,
+  Skeleton,
+  Stack,
+  Typography,
+} from '@mui/material';
+import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
+import FormatListBulletedOutlinedIcon from '@mui/icons-material/FormatListBulletedOutlined';
+import HourglassEmptyOutlinedIcon from '@mui/icons-material/HourglassEmptyOutlined';
+import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
+import TrendingUpOutlinedIcon from '@mui/icons-material/TrendingUpOutlined';
+import { BarChart, LineChart } from '@mui/x-charts';
+import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { fetchForecast, fetchStats } from '../api/analytics';
+import { extractApiError } from '../api/client';
+import { KpiCard } from '../components/KpiCard';
+
+function formatShortDate(isoDate: string): string {
+  const [, month, day] = isoDate.split('-');
+  return `${month}/${day}`;
+}
+
+export function DashboardPage() {
+  const navigate = useNavigate();
+
+  const statsQuery = useQuery({
+    queryKey: ['stats'],
+    queryFn: fetchStats,
+  });
+
+  const forecastQuery = useQuery({
+    queryKey: ['forecast'],
+    queryFn: fetchForecast,
+  });
+
+  const isLoading = statsQuery.isLoading || forecastQuery.isLoading;
+  const error = statsQuery.error || forecastQuery.error;
+
+  const stats = statsQuery.data;
+  const forecast = forecastQuery.data;
+
+  const avgHoursDisplay =
+    stats?.average_completion_time_hours !== null &&
+    stats?.average_completion_time_hours !== undefined
+      ? `${stats.average_completion_time_hours.toFixed(1)} hrs`
+      : 'N/A';
+
+  return (
+    <Stack spacing={3}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}
+      >
+        <Box>
+          <Typography variant="h5">Research Analytics Overview</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Real-time task metrics and 7-day completion forecast (UTC)
+          </Typography>
+        </Box>
+        <Button variant="contained" onClick={() => navigate('/tasks')}>
+          Manage Tasks
+        </Button>
+      </Stack>
+
+      {error && (
+        <Alert
+          severity="error"
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => {
+                statsQuery.refetch();
+                forecastQuery.refetch();
+              }}
+            >
+              Retry
+            </Button>
+          }
+        >
+          {extractApiError(error, 'Failed to load analytics data.')}
+        </Alert>
+      )}
+
+      {/* KPI Cards */}
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 2,
+          gridTemplateColumns: {
+            xs: '1fr',
+            sm: 'repeat(2, 1fr)',
+            lg: 'repeat(5, 1fr)',
+          },
+        }}
+      >
+        <KpiCard
+          title="Total Tasks"
+          value={stats?.total_tasks ?? 0}
+          subtitle="All tracked research tasks"
+          icon={<FormatListBulletedOutlinedIcon />}
+          loading={isLoading}
+        />
+        <KpiCard
+          title="Completed"
+          value={stats?.completed_tasks ?? 0}
+          subtitle="Marked as done"
+          icon={<AssignmentTurnedInOutlinedIcon />}
+          loading={isLoading}
+        />
+        <KpiCard
+          title="Pending"
+          value={stats?.pending_tasks ?? 0}
+          subtitle="Todo & in-progress"
+          icon={<HourglassEmptyOutlinedIcon />}
+          loading={isLoading}
+        />
+        <KpiCard
+          title="Avg Completion Time"
+          value={avgHoursDisplay}
+          subtitle="Created to completed"
+          icon={<ScheduleOutlinedIcon />}
+          loading={isLoading}
+        />
+        <KpiCard
+          title="7-Day Forecast"
+          value={forecast ? forecast.predicted_7_day_total.toFixed(1) : '0.0'}
+          subtitle={
+            forecast
+              ? `${forecast.daily_moving_average.toFixed(2)} / day (28d avg)`
+              : 'Expected completions'
+          }
+          icon={<TrendingUpOutlinedIcon />}
+          loading={isLoading}
+        />
+      </Box>
+
+      {/* Empty state if user has no tasks */}
+      {!isLoading && !error && stats && stats.total_tasks === 0 ? (
+        <Paper sx={{ p: 4, textAlign: 'center' }}>
+          <Typography variant="h6" sx={{ mb: 1 }}>
+            No research tasks recorded yet
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+            Create and complete tasks to populate your completion trends and 7-day forecast.
+          </Typography>
+          <Button variant="contained" onClick={() => navigate('/tasks')}>
+            Create Your First Task
+          </Button>
+        </Paper>
+      ) : (
+        <>
+          {/* Historical & Forecast Charts */}
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 2.5,
+              gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' },
+            }}
+          >
+            <Paper sx={{ p: 3 }}>
+              <Typography variant="h6">Historical Daily Completions (Last 28 UTC Days)</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                {forecast
+                  ? `Observation window: ${forecast.window_start_utc} to ${forecast.window_end_utc} (excludes current incomplete UTC day)`
+                  : 'Loading historical window...'}
+              </Typography>
+              {isLoading || !forecast ? (
+                <Skeleton variant="rounded" height={280} />
+              ) : (
+                <BarChart
+                  height={280}
+                  xAxis={[
+                    {
+                      scaleType: 'band',
+                      data: forecast.historical_daily.map((d) => formatShortDate(d.date)),
+                      label: 'UTC Date',
+                    },
+                  ]}
+                  yAxis={[{ label: 'Completed Tasks' }]}
+                  series={[
+                    {
+                      data: forecast.historical_daily.map((d) => d.completed_count),
+                      label: 'Completed',
+                      color: '#1e3a5f',
+                    },
+                  ]}
+                />
+              )}
+            </Paper>
+
+            <Paper sx={{ p: 3 }}>
+              <Typography variant="h6">7-Day Completion Forecast</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                Projected daily completions using 28-day moving average
+              </Typography>
+              {isLoading || !forecast ? (
+                <Skeleton variant="rounded" height={280} />
+              ) : (
+                <LineChart
+                  height={280}
+                  xAxis={[
+                    {
+                      scaleType: 'point',
+                      data: forecast.daily_predictions.map((d) => formatShortDate(d.date)),
+                      label: 'Forecast UTC Date',
+                    },
+                  ]}
+                  yAxis={[{ label: 'Predicted', min: 0 }]}
+                  series={[
+                    {
+                      data: forecast.daily_predictions.map((d) => d.predicted_completions),
+                      label: 'Predicted / Day',
+                      color: '#0f766e',
+                    },
+                  ]}
+                />
+              )}
+              {forecast && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                  {forecast.methodology}
+                </Typography>
+              )}
+            </Paper>
+          </Box>
+
+          {/* Status & Priority Breakdowns */}
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 2.5,
+              gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+            }}
+          >
+            <Paper sx={{ p: 3 }}>
+              <Typography variant="h6" sx={{ mb: 1.5 }}>
+                Tasks by Status
+              </Typography>
+              {isLoading || !stats ? (
+                <Skeleton variant="rounded" height={240} />
+              ) : (
+                <BarChart
+                  height={240}
+                  xAxis={[{ scaleType: 'band', data: ['To Do', 'In Progress', 'Done'] }]}
+                  series={[
+                    {
+                      data: [
+                        stats.status_breakdown.todo,
+                        stats.status_breakdown.in_progress,
+                        stats.status_breakdown.done,
+                      ],
+                      label: 'Tasks',
+                      color: '#1e3a5f',
+                    },
+                  ]}
+                />
+              )}
+            </Paper>
+
+            <Paper sx={{ p: 3 }}>
+              <Typography variant="h6" sx={{ mb: 1.5 }}>
+                Tasks by Priority
+              </Typography>
+              {isLoading || !stats ? (
+                <Skeleton variant="rounded" height={240} />
+              ) : (
+                <BarChart
+                  height={240}
+                  xAxis={[{ scaleType: 'band', data: ['Low', 'Medium', 'High'] }]}
+                  series={[
+                    {
+                      data: [
+                        stats.priority_breakdown.low,
+                        stats.priority_breakdown.medium,
+                        stats.priority_breakdown.high,
+                      ],
+                      label: 'Tasks',
+                      color: '#0f766e',
+                    },
+                  ]}
+                />
+              )}
+            </Paper>
+          </Box>
+        </>
+      )}
+    </Stack>
+  );
+}

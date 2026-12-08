@@ -1,0 +1,390 @@
+import { useMemo, useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  IconButton,
+  MenuItem,
+  Paper,
+  Snackbar,
+  Stack,
+  TextField,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import { DataGrid, type GridColDef } from '@mui/x-data-grid';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { extractApiError } from '../api/client';
+import { createTask, deleteTask, fetchTasks, updateTask } from '../api/tasks';
+import { DeleteTaskDialog } from '../components/DeleteTaskDialog';
+import { TaskFormDialog } from '../components/TaskFormDialog';
+import type {
+  SortOrder,
+  Task,
+  TaskCreatePayload,
+  TaskPriority,
+  TaskSortBy,
+  TaskStatus,
+} from '../types/api';
+
+const STATUS_META: Record<TaskStatus, { label: string; color: 'default' | 'info' | 'success' }> = {
+  todo: { label: 'To Do', color: 'default' },
+  'in-progress': { label: 'In Progress', color: 'info' },
+  done: { label: 'Done', color: 'success' },
+};
+
+const PRIORITY_META: Record<TaskPriority, { label: string; color: 'default' | 'warning' | 'error' }> =
+  {
+    low: { label: 'Low', color: 'default' },
+    medium: { label: 'Medium', color: 'warning' },
+    high: { label: 'High', color: 'error' },
+  };
+
+function formatDateTime(value: string | null): string {
+  if (!value) return '—';
+  return new Date(value).toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function TasksPage() {
+  const queryClient = useQueryClient();
+
+  // Filter & sort controls
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<TaskStatus | ''>('');
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | ''>('');
+  const [sortBy, setSortBy] = useState<TaskSortBy>('created_at');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+
+  // Dialog & notification state
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean;
+    message: string;
+    severity: 'success' | 'error';
+  }>({ open: false, message: '', severity: 'success' });
+
+  const tasksQuery = useQuery({
+    queryKey: ['tasks', { statusFilter, priorityFilter, search, sortBy, sortOrder }],
+    queryFn: () =>
+      fetchTasks({
+        status: statusFilter,
+        priority: priorityFilter,
+        search,
+        sort_by: sortBy,
+        sort_order: sortOrder,
+      }),
+  });
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: ['tasks'] });
+    queryClient.invalidateQueries({ queryKey: ['stats'] });
+    queryClient.invalidateQueries({ queryKey: ['forecast'] });
+  };
+
+  const createMutation = useMutation({
+    mutationFn: (payload: TaskCreatePayload) => createTask(payload),
+    onSuccess: () => {
+      invalidateAll();
+      setFormOpen(false);
+      setFormError(null);
+      setSnackbar({ open: true, message: 'Task created successfully.', severity: 'success' });
+    },
+    onError: (err) => {
+      setFormError(extractApiError(err, 'Failed to create task.'));
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: TaskCreatePayload }) =>
+      updateTask(id, payload),
+    onSuccess: () => {
+      invalidateAll();
+      setFormOpen(false);
+      setEditingTask(null);
+      setFormError(null);
+      setSnackbar({ open: true, message: 'Task updated successfully.', severity: 'success' });
+    },
+    onError: (err) => {
+      setFormError(extractApiError(err, 'Failed to update task.'));
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (taskId: string) => deleteTask(taskId),
+    onSuccess: () => {
+      invalidateAll();
+      setDeletingTask(null);
+      setSnackbar({ open: true, message: 'Task deleted.', severity: 'success' });
+    },
+    onError: (err) => {
+      setDeletingTask(null);
+      setSnackbar({
+        open: true,
+        message: extractApiError(err, 'Failed to delete task.'),
+        severity: 'error',
+      });
+    },
+  });
+
+  const columns = useMemo<GridColDef<Task>[]>(
+    () => [
+      {
+        field: 'title',
+        headerName: 'Title',
+        flex: 1.5,
+        minWidth: 220,
+      },
+      {
+        field: 'status',
+        headerName: 'Status',
+        width: 135,
+        renderCell: (params) => {
+          const meta = STATUS_META[params.row.status];
+          return <Chip label={meta.label} color={meta.color} size="small" variant="outlined" />;
+        },
+      },
+      {
+        field: 'priority',
+        headerName: 'Priority',
+        width: 120,
+        renderCell: (params) => {
+          const meta = PRIORITY_META[params.row.priority];
+          return <Chip label={meta.label} color={meta.color} size="small" />;
+        },
+      },
+      {
+        field: 'created_at',
+        headerName: 'Created',
+        width: 175,
+        valueFormatter: (value: string) => formatDateTime(value),
+      },
+      {
+        field: 'completed_at',
+        headerName: 'Completed',
+        width: 175,
+        valueFormatter: (value: string | null) => formatDateTime(value),
+      },
+      {
+        field: 'actions',
+        headerName: 'Actions',
+        width: 110,
+        sortable: false,
+        filterable: false,
+        renderCell: (params) => (
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', height: '100%' }}>
+            <Tooltip title="Edit task">
+              <IconButton
+                size="small"
+                aria-label={`Edit ${params.row.title}`}
+                onClick={() => {
+                  setEditingTask(params.row);
+                  setFormError(null);
+                  setFormOpen(true);
+                }}
+              >
+                <EditOutlinedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Delete task">
+              <IconButton
+                size="small"
+                color="error"
+                aria-label={`Delete ${params.row.title}`}
+                onClick={() => setDeletingTask(params.row)}
+              >
+                <DeleteOutlineIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </Stack>
+        ),
+      },
+    ],
+    [],
+  );
+
+  const handleOpenCreate = () => {
+    setEditingTask(null);
+    setFormError(null);
+    setFormOpen(true);
+  };
+
+  const handleFormSubmit = (payload: TaskCreatePayload) => {
+    if (editingTask) {
+      updateMutation.mutate({ id: editingTask.id, payload });
+    } else {
+      createMutation.mutate(payload);
+    }
+  };
+
+  const hasFilters = Boolean(search || statusFilter || priorityFilter);
+
+  return (
+    <Stack spacing={3}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}
+      >
+        <Box>
+          <Typography variant="h5">Task Management</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Filter, sort, and manage your research tasks
+          </Typography>
+        </Box>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={handleOpenCreate}>
+          New Task
+        </Button>
+      </Stack>
+
+      {/* Filter & Sort Controls */}
+      <Paper sx={{ p: 2 }}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
+          <TextField
+            label="Search tasks"
+            placeholder="Title or description..."
+            size="small"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            sx={{ flexGrow: 1, minWidth: 200 }}
+          />
+          <TextField
+            select
+            label="Status"
+            size="small"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as TaskStatus | '')}
+            sx={{ minWidth: 145 }}
+          >
+            <MenuItem value="">All Statuses</MenuItem>
+            <MenuItem value="todo">To Do</MenuItem>
+            <MenuItem value="in-progress">In Progress</MenuItem>
+            <MenuItem value="done">Done</MenuItem>
+          </TextField>
+          <TextField
+            select
+            label="Priority"
+            size="small"
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value as TaskPriority | '')}
+            sx={{ minWidth: 145 }}
+          >
+            <MenuItem value="">All Priorities</MenuItem>
+            <MenuItem value="low">Low</MenuItem>
+            <MenuItem value="medium">Medium</MenuItem>
+            <MenuItem value="high">High</MenuItem>
+          </TextField>
+          <TextField
+            select
+            label="Sort By"
+            size="small"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as TaskSortBy)}
+            sx={{ minWidth: 155 }}
+          >
+            <MenuItem value="created_at">Created Date</MenuItem>
+            <MenuItem value="completed_at">Completed Date</MenuItem>
+            <MenuItem value="priority">Priority</MenuItem>
+            <MenuItem value="status">Status</MenuItem>
+            <MenuItem value="title">Title</MenuItem>
+          </TextField>
+          <TextField
+            select
+            label="Order"
+            size="small"
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value as SortOrder)}
+            sx={{ minWidth: 120 }}
+          >
+            <MenuItem value="desc">Desc</MenuItem>
+            <MenuItem value="asc">Asc</MenuItem>
+          </TextField>
+          {hasFilters && (
+            <Button
+              size="small"
+              onClick={() => {
+                setSearch('');
+                setStatusFilter('');
+                setPriorityFilter('');
+              }}
+            >
+              Reset
+            </Button>
+          )}
+        </Stack>
+      </Paper>
+
+      {tasksQuery.error && (
+        <Alert severity="error">
+          {extractApiError(tasksQuery.error, 'Unable to load tasks.')}
+        </Alert>
+      )}
+
+      {/* MUI X Data Grid */}
+      <Paper sx={{ p: 0, overflow: 'hidden' }}>
+        <Box sx={{ height: 560, width: '100%' }}>
+          <DataGrid
+            rows={tasksQuery.data ?? []}
+            columns={columns}
+            loading={tasksQuery.isLoading}
+            disableRowSelectionOnClick
+            pageSizeOptions={[10, 25, 50]}
+            initialState={{
+              pagination: { paginationModel: { pageSize: 10, page: 0 } },
+            }}
+            sx={{ border: 0 }}
+          />
+        </Box>
+      </Paper>
+
+      <TaskFormDialog
+        open={formOpen}
+        initialTask={editingTask}
+        submitting={createMutation.isPending || updateMutation.isPending}
+        serverError={formError}
+        onClose={() => {
+          setFormOpen(false);
+          setEditingTask(null);
+          setFormError(null);
+        }}
+        onSubmit={handleFormSubmit}
+      />
+
+      <DeleteTaskDialog
+        task={deletingTask}
+        deleting={deleteMutation.isPending}
+        onClose={() => setDeletingTask(null)}
+        onConfirm={() => {
+          if (deletingTask) deleteMutation.mutate(deletingTask.id);
+        }}
+      />
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      >
+        <Alert
+          severity={snackbar.severity}
+          variant="filled"
+          onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+    </Stack>
+  );
+}
