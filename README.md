@@ -14,7 +14,7 @@ The system is designed around strict tenant isolation, server-enforced data inte
 
 ### Core Capabilities
 - **Authentication & Multi-Tenant Isolation:** Argon2id password hashing (`pwdlib[argon2]`), stateless Bearer JWT authentication, user-scoped SQL queries across every endpoint, and user-scoped client query caching.
-- **Task Management Workspace:** Full CRUD operations with server-side pagination, status and priority filtering, case-insensitive title/description search, custom SQL `CASE` ordering, and automatic server-managed `completed_at` lifecycle transitions.
+- **Task Management Workspace:** Full CRUD operations with client-side pagination, status and priority filtering, case-insensitive title/description search, custom SQL `CASE` ordering, and automatic server-managed `completed_at` lifecycle transitions.
 - **Real-Time Analytics & Forecasting:** Live KPI summary cards, status and priority distributions, 28-day UTC completion activity histograms, and a 7-day completion forecast driven by a 28-day simple moving average.
 - **Database Performance Optimization:** Composite partial indexing (`idx_tasks_user_completed`) benchmarked on 50,000 synthetic rows, achieving a **3.29x database execution speedup** and **95.5% reduction in shared buffer accesses** via a PostgreSQL **Index-Only Scan** (`Heap Fetches: 0`).
 - **Containerized Stack & Automated CI/CD:** Multi-stage Docker builds, Nginx reverse proxy with security headers, a two-stage GitLab CI/CD pipeline (`.gitlab-ci.yml`), a Render Infrastructure-as-Code Blueprint (`render.yaml`), and an AWS EC2 deployment runbook.
@@ -45,7 +45,7 @@ The system is designed around strict tenant isolation, server-enforced data inte
 | **Database** | PostgreSQL 16 (`CHECK` constraints, UUID primary keys, composite partial indexing) |
 | **Frontend Application** | React, TypeScript, Vite 8, Material UI (MUI), MUI X Data Grid, MUI X Charts |
 | **Client State & Routing** | TanStack Query (user-scoped cache keys), React Router, `sessionStorage` JWT persistence |
-| **Reverse Proxy & Containers** | Docker, Docker Compose, Nginx (`stable-alpine`), non-root runtime containers |
+| **Reverse Proxy & Containers** | Docker, Docker Compose, Nginx (`stable-alpine`), non-root backend runtime |
 | **Testing & Quality** | `pytest`, `ruff`, Vitest, React Testing Library, ESLint, TypeScript (`tsc`) |
 | **CI/CD & Hosting** | GitLab CI/CD (`.gitlab-ci.yml`), Render Blueprint (`render.yaml`), AWS EC2 runbook |
 
@@ -55,15 +55,15 @@ The system is designed around strict tenant isolation, server-enforced data inte
 
 ### Layered Backend Structure
 The FastAPI service follows a strict separation of concerns:
-1. **Routers (`app/api/routes/`):** HTTP request parsing, dependency injection, status codes, and OpenAPI schema generation.
+1. **Routers (`app/api/`):** HTTP request parsing, dependency injection, status codes, and OpenAPI schema generation.
 2. **Services (`app/services/`):** Business rules, Argon2id password verification, JWT issuance, server-controlled `completed_at` transitions, statistics aggregation, and 28-day moving average forecasting.
 3. **Repositories (`app/repositories/`):** Parameterized SQLAlchemy 2.0 queries scoped by `user_id` so cross-user data access is impossible at the data-access layer.
 4. **Models & Migrations (`app/models/`, `alembic/`):** Declarative ORM models backed by versioned Alembic migrations.
 
 ### Database Schema
 - **`users`**: `id` (UUID PK), `email` (unique, normalized lowercase), `hashed_password` (Argon2id), `created_at` (UTC).
-- **`tasks`**: `id` (UUID PK), `user_id` (FK to `users.id`), `title` (`VARCHAR(200)`), `description` (`TEXT`, nullable), `status` (`todo`, `in-progress`, `done` enforced via DB `CHECK` constraint), `priority` (`low`, `medium`, `high` enforced via DB `CHECK` constraint), `created_at` (UTC), `completed_at` (UTC, nullable).
-- **Partial Index (`idx_tasks_user_completed`)**: Covering composite index on `(user_id, completed_at) WHERE status = 'done' AND completed_at IS NOT NULL`, enabling index-only scans for 28-day UTC completion window queries.
+- **`tasks`**: `id` (UUID PK), `user_id` (FK to `users.id`), `title` (`VARCHAR(200)`), `description` (`TEXT`, nullable), `status` (`todo`, `in-progress`, `done` enforced via PostgreSQL enum), `priority` (`low`, `medium`, `high` enforced via PostgreSQL enum), `created_at` (UTC), `completed_at` (UTC, nullable).
+- **Partial Index (`idx_tasks_user_completed`)**: Covering composite index on `(user_id, completed_at) WHERE status = 'done'`, enabling index-only scans for 28-day UTC completion window queries.
 
 ---
 
@@ -75,18 +75,17 @@ research-task-analytics/
 │   ├── alembic/                # Database schema migrations
 │   ├── app/
 │   │   ├── api/                # FastAPI routers and auth dependencies
-│   │   ├── core/               # Settings, security, JWT utilities
-│   │   ├── db/                 # SQLAlchemy engine and session management
+│   │   ├── core/               # Settings and SQLAlchemy database/session management
 │   │   ├── models/             # User and Task ORM models
 │   │   ├── repositories/       # Tenant-scoped database query layer
 │   │   ├── schemas/            # Pydantic request/response contracts
 │   │   └── services/           # Business logic, stats, and forecasting
-│   ├── benchmarks/             # 50,000-row reproducible PostgreSQL benchmark
 │   ├── scripts/
 │   │   └── seed_demo.py        # Interactive synthetic demo data generator
 │   ├── tests/                  # 21 backend unit, integration, and security tests
 │   ├── Dockerfile              # Multi-stage Python 3.12 runtime image
 │   └── entrypoint.sh           # Runs Alembic migrations and starts Uvicorn
+├── benchmarks/                 # Reproducible PostgreSQL benchmark
 ├── frontend/
 │   ├── src/
 │   │   ├── api/                # Typed HTTP client with auth headers & 401 handling
@@ -226,8 +225,8 @@ Measured via `python benchmarks/benchmark_forecast.py` on PostgreSQL 16 (`seed=4
 | 3. PostgreSQL-side aggregation + `idx_tasks_user_completed` | 12.53 ms | 13.33 ms | 18.69 ms | 20.75 ms |
 
 - **Database Improvement:** Adding `idx_tasks_user_completed` achieved a **3.29x faster database execution time** (`2.656 ms` to `0.808 ms`), eliminated all `26,744` post-scan row filters and `421` heap fetches, and reduced shared buffer accesses by **95.5%** (`449` to `20`).
-- **HTTP Latency Interpretation:** While database execution time dropped significantly, end-to-end HTTP mean latency in the local Docker Compose benchmark (`12.53 ms`) remained dominated by fixed per-request framework, serialization, and container networking overhead rather than SQL execution time.
-- Full methodology and `EXPLAIN (ANALYZE, BUFFERS)` plans are documented in [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md).
+- **HTTP Latency Interpretation:** While database execution time dropped significantly, end-to-end HTTP mean latency in the local Docker Compose benchmark (`12.53 ms`) was higher than the Python baseline (8.66 ms). Framework, serialization, scheduling and networking overhead are possible contributors but were not independently profiled.
+- Full methodology and `EXPLAIN (ANALYZE, BUFFERS)` summary are documented in [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md).
 
 ---
 
@@ -241,7 +240,7 @@ All routes are served under the `/api` prefix. Interactive OpenAPI documentation
 | `POST` | `/auth/register` | Public | Create user account with email and password (`201`) |
 | `POST` | `/auth/login` | Public | Authenticate credentials and return JWT + user profile (`200`) |
 | `GET` | `/auth/me` | Bearer | Return currently authenticated user profile (`200`) |
-| `GET` | `/tasks` | Bearer | List authenticated user's tasks (`page`, `page_size`, `status`, `priority`, `search`, `sort_by`, `sort_order`) |
+| `GET` | `/tasks` | Bearer | List authenticated user's tasks (`status`, `priority`, `search`, `sort_by`, `sort_order`) |
 | `POST` | `/tasks` | Bearer | Create a new task owned by the authenticated user (`201`) |
 | `GET` | `/tasks/{task_id}` | Bearer | Retrieve a single task owned by the authenticated user (`200`) |
 | `PATCH` | `/tasks/{task_id}` | Bearer | Partially update title, description, status, or priority (`200`) |
@@ -274,13 +273,21 @@ All routes are served under the `/api` prefix. Interactive OpenAPI documentation
 
 ---
 
+## Generative AI Disclosure
+
+I used generative AI tools, including ChatGPT, during the development of this technical assessment. AI assistance included architecture and implementation planning, code generation and refinement, debugging, UI design, test development, performance-analysis guidance, and documentation. I also used AI-assisted tools to review and modify repository files. I ran local verification commands, deployed the application, populated synthetic demo data, and verified the GitLab pipelines, mobile layout and account switching. AI assistance is disclosed here in accordance with the assessment instructions.
+
+---
+
 ## Deployment and CI/CD
 
 - **Render Cloud Deployment (`render.yaml`):** Provisions a managed PostgreSQL 16 database (`research-tasks-db`), an always-on Docker FastAPI service (`research-tasks-api` with `/api/health` zero-downtime checks), and a CDN-backed React Static Site (`research-tasks-web`) with rewrite rules proxying `/api/*` to the backend and `/*` to `/index.html`.
-- **GitLab CI/CD (`.gitlab-ci.yml`):** Executes automated backend linting (`ruff`), PostgreSQL-backed integration tests (`pytest`), frontend linting (`eslint`), TypeScript checks (`tsc`), Vitest unit tests, production bundle builds, and Docker image builds on every push.
+- **GitLab CI/CD (`.gitlab-ci.yml`):** Executes automated backend linting (`ruff`), PostgreSQL-backed integration tests (`pytest`), frontend linting (`eslint`), TypeScript checks (`tsc`), Vitest unit tests, production bundle builds, and Docker image builds on pushes to the configured GitLab project.
 - **AWS EC2 Production Runbook:** Step-by-step single-host Docker Compose deployment, TLS termination, backup, and rollback procedures are documented in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ---
+
+**GitLab verification:** [Pipeline #3175576029](https://gitlab.com/personal-group7795950/research-task-analytics/-/pipelines/3175576029) passed for the cache-isolation changes; [pipeline #3175628341](https://gitlab.com/personal-group7795950/research-task-analytics/-/pipelines/3175628341) also passed, as shown in the applicant's pipeline verification. These refer to those specific revisions, not subsequent commits.
 
 ## Documentation Index
 
