@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   Alert,
   Button,
@@ -21,7 +21,11 @@ interface TaskFormDialogProps {
   onSubmit: (payload: TaskCreatePayload) => void;
 }
 
-export function TaskFormDialog({
+export function TaskFormDialog(props: TaskFormDialogProps) {
+  return props.open ? <TaskFormContent key={props.initialTask?.id ?? 'new'} {...props} /> : null;
+}
+
+function TaskFormContent({
   open,
   initialTask,
   submitting,
@@ -29,21 +33,11 @@ export function TaskFormDialog({
   onClose,
   onSubmit,
 }: TaskFormDialogProps) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [status, setStatus] = useState<TaskStatus>('todo');
-  const [priority, setPriority] = useState<TaskPriority>('medium');
+  const [title, setTitle] = useState(initialTask?.title ?? '');
+  const [description, setDescription] = useState(initialTask?.description ?? '');
+  const [status, setStatus] = useState<TaskStatus>(initialTask?.status ?? 'todo');
+  const [priority, setPriority] = useState<TaskPriority>(initialTask?.priority ?? 'medium');
   const [validationError, setValidationError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      setTitle(initialTask?.title ?? '');
-      setDescription(initialTask?.description ?? '');
-      setStatus(initialTask?.status ?? 'todo');
-      setPriority(initialTask?.priority ?? 'medium');
-      setValidationError(null);
-    }
-  }, [open, initialTask]);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();

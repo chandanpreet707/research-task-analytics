@@ -55,6 +55,23 @@ function formatDateTime(value: string | null): string {
   });
 }
 
+function TimestampCell({ value }: { value: string | null }) {
+  if (!value) return <Typography variant="body2" color="text.secondary">—</Typography>;
+  const date = new Date(value);
+  return (
+    <Tooltip title={formatDateTime(value)}>
+      <Stack spacing={0} sx={{ height: '100%', justifyContent: 'center', alignItems: 'flex-start' }}>
+        <Typography variant="body2" sx={{ lineHeight: 1.4, whiteSpace: 'nowrap' }}>
+          {date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+        </Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.4 }}>
+          {date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+        </Typography>
+      </Stack>
+    </Tooltip>
+  );
+}
+
 export function TasksPage() {
   const queryClient = useQueryClient();
 
@@ -202,14 +219,16 @@ export function TasksPage() {
       {
         field: 'created_at',
         headerName: 'Created',
-        width: 155,
+        width: 145,
         valueFormatter: (value: string) => formatDateTime(value),
+        renderCell: (params) => <TimestampCell value={params.row.created_at} />,
       },
       {
         field: 'completed_at',
         headerName: 'Completed',
-        width: 155,
+        width: 145,
         valueFormatter: (value: string | null) => formatDateTime(value),
+        renderCell: (params) => <TimestampCell value={params.row.completed_at} />,
       },
 
     ],
@@ -252,7 +271,7 @@ export function TasksPage() {
 
       {/* Filter & Sort Controls */}
       <Paper variant="outlined" sx={{ p: 2, minWidth: 0 }}>
-        <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', xl: 'minmax(180px, 2fr) repeat(4, minmax(130px, 1fr))' }, alignItems: 'center' }}>
+        <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'minmax(180px, 2fr) repeat(4, minmax(110px, 1fr))' }, alignItems: 'center' }}>
           <TextField
             label="Search tasks"
             placeholder="Title or description..."
@@ -335,13 +354,14 @@ export function TasksPage() {
 
       {/* MUI X Data Grid */}
       <Paper variant="outlined" sx={{ p: 0, minWidth: 0, overflow: 'hidden' }}>
-        <Box sx={{ height: Math.min(620, Math.max(260, 112 + Math.min(tasksQuery.data?.length ?? 0, 10) * 52)), width: '100%', minWidth: 0 }}>
+        <Box sx={{ height: Math.min(620, Math.max(260, 112 + Math.min(tasksQuery.data?.length ?? 0, 10) * 60)), width: '100%', minWidth: 0 }}>
           <DataGrid
             rows={tasksQuery.data ?? []}
             columns={columns}
             loading={tasksQuery.isLoading}
             disableRowSelectionOnClick
             disableColumnSorting
+            rowHeight={60}
             pageSizeOptions={[10, 25, 50]}
             initialState={{
               pagination: { paginationModel: { pageSize: 10, page: 0 } },

@@ -28,7 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.getItem(TOKEN_STORAGE_KEY),
   );
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(token));
+  const isLoading = Boolean(token && !user);
 
   const logout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_STORAGE_KEY);
@@ -44,21 +44,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    if (!token) {
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
+    if (!token) return;
     fetchCurrentUser()
       .then((profile) => {
         if (active) setUser(profile);
       })
       .catch(() => {
         if (active) logout();
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
       });
 
     return () => {
@@ -97,6 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// The context hook shares the provider module so existing consumers and test mocks remain stable.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) {
