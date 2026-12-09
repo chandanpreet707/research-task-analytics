@@ -26,6 +26,7 @@ RUN useradd --create-home --shell /bin/bash appuser
 
 COPY --from=builder /opt/venv /opt/venv
 COPY app ./app
+COPY scripts ./scripts
 COPY alembic ./alembic
 COPY alembic.ini ./alembic.ini
 COPY entrypoint.sh ./entrypoint.sh

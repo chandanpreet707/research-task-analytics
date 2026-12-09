@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { fetchCurrentUser, loginRequest, registerRequest } from '../api/auth';
 import { TOKEN_STORAGE_KEY } from '../api/client';
 import type { User } from '../types/api';
@@ -24,6 +25,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [token, setToken] = useState<string | null>(() =>
     sessionStorage.getItem(TOKEN_STORAGE_KEY),
   );
@@ -31,10 +33,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isLoading = Boolean(token && !user);
 
   const logout = useCallback(() => {
+    queryClient.clear();
     sessionStorage.removeItem(TOKEN_STORAGE_KEY);
     setToken(null);
     setUser(null);
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     const handleUnauthorized = () => logout();
@@ -60,18 +63,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await loginRequest(email, password);
+    queryClient.clear();
     sessionStorage.setItem(TOKEN_STORAGE_KEY, res.access_token);
     setToken(res.access_token);
     setUser(res.user);
-  }, []);
+  }, [queryClient]);
 
   const register = useCallback(async (email: string, password: string) => {
     await registerRequest(email, password);
     const res = await loginRequest(email, password);
+    queryClient.clear();
     sessionStorage.setItem(TOKEN_STORAGE_KEY, res.access_token);
     setToken(res.access_token);
     setUser(res.user);
-  }, []);
+  }, [queryClient]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

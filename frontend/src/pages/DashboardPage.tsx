@@ -1,3 +1,4 @@
+import { useAuth } from '../context/AuthContext';
 import {
   Alert,
   Box,
@@ -26,14 +27,16 @@ function formatShortDate(isoDate: string): string {
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const userId = user?.id;
 
   const statsQuery = useQuery({
-    queryKey: ['stats'],
+    queryKey: ['stats', userId],
     queryFn: fetchStats,
   });
 
   const forecastQuery = useQuery({
-    queryKey: ['forecast'],
+    queryKey: ['forecast', userId],
     queryFn: fetchForecast,
   });
 

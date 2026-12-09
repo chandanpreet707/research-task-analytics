@@ -50,6 +50,7 @@ frontend_test:
     - cd frontend
     - npm ci --cache .npm --prefer-offline
   script:
+    - npm run lint
     - npm run typecheck
     - npm test
     - npm run build

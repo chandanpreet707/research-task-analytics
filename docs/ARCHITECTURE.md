@@ -22,7 +22,7 @@ Nginx Container (Static SPA + Reverse Proxy)
 
 ## Backend Design (Layered Architecture)
 - **Routers (`app/api/`):** Handle HTTP status codes, query parameter validation, and dependency injection (`get_current_user`). No SQL or business logic lives in routers.
-- **Services (`app/services/`):** Enforce domain invariants—password hashing (`bcrypt`), JWT signing/verification, `completed_at` lifecycle management, and the database-free moving average algorithm (`build_moving_average_forecast`).
+- **Services (`app/services/`):** Enforce domain invariants—password hashing (`pwdlib[argon2]`), JWT signing/verification, `completed_at` lifecycle management, and the database-free moving average algorithm (`build_moving_average_forecast`).
 - **Repositories (`app/repositories/`):** Encapsulate all SQLAlchemy 2.0 queries. Every task and analytics query is strictly scoped by `user_id` to guarantee tenant isolation.
 
 ## Data Model & Integrity Constraints
@@ -46,5 +46,6 @@ Nginx Container (Static SPA + Reverse Proxy)
 
 ## Frontend Architecture
 - **Stack:** Vite, React, TypeScript, Material UI (MUI), MUI X Data Grid, MUI X Charts, TanStack Query, React Router, Axios.
-- **State & Caching:** TanStack Query manages server state (`['tasks']`, `['stats']`, `['forecast']`). Any task mutation (create, update, delete) invalidates all three query keys so dashboard metrics stay synchronized immediately.
+- **State & Caching:** TanStack Query manages server state (user-scoped keys `['tasks', userId, filters]`, `['stats', userId]`, `['forecast', userId]`). Any task mutation (create, update, delete) invalidates all three user-scoped query keys so dashboard metrics stay synchronized immediately.
 - **Authentication:** JWTs are stored in `sessionStorage` and attached via an Axios request interceptor. A response interceptor listens for `401` responses and dispatches an `auth:unauthorized` event to sign the user out cleanly.
+- **Client isolation:** The authentication provider clears the query cache on sign-out and successful sign-in/registration, and query keys include the authenticated user ID.

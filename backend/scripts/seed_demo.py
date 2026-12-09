@@ -1,5 +1,7 @@
 """Seed the primary development database with a realistic synthetic research dataset."""
 
+import argparse
+import getpass
 import random
 import sys
 import uuid
@@ -17,10 +19,7 @@ from app.models.task import Task, TaskPriority, TaskStatus  # noqa: E402
 from app.repositories.user_repository import UserRepository  # noqa: E402
 from app.services.auth_service import AuthService  # noqa: E402
 
-DEMO_USERS = [
-    ("researcher@example.com", "DemoPassword123!", 120),
-    ("collaborator@example.com", "DemoPassword123!", 30),
-]
+
 
 TASK_TEMPLATES = [
     ("Clean longitudinal survey dataset", "Normalize missing responses and validate schemas."),
@@ -36,7 +35,7 @@ TASK_TEMPLATES = [
 ]
 
 
-def seed_demo_data() -> None:
+def seed_demo_data(email: str, password: str, task_count: int) -> None:
     rng = random.Random(2026)
     now_utc = datetime.now(UTC)
     today_midnight = datetime(now_utc.year, now_utc.month, now_utc.day, tzinfo=UTC)
@@ -44,7 +43,7 @@ def seed_demo_data() -> None:
     with SessionLocal() as db:
         user_repo = UserRepository(db)
 
-        for email, password, task_count in DEMO_USERS:
+        for email, password, task_count in [(email, password, task_count)]:
             user = user_repo.get_by_email(email)
             if user is None:
                 user = user_repo.create(
@@ -53,7 +52,8 @@ def seed_demo_data() -> None:
                 )
                 print(f"Created synthetic demo user: {email}")
             else:
-                print(f"Demo user already exists: {email}")
+                print(f"Account already exists: {email}. No records changed. Choose a new demo email.")
+                return
 
             existing_count = db.scalar(
                 select(func.count(Task.id)).where(Task.user_id == user.id)
@@ -112,4 +112,17 @@ def seed_demo_data() -> None:
 
 
 if __name__ == "__main__":
-    seed_demo_data()
+    parser = argparse.ArgumentParser(description="Create a new synthetic demo account and tasks.")
+    parser.add_argument("--email", default="demo-researcher@example.com")
+    parser.add_argument("--tasks", type=int, default=120)
+    args = parser.parse_args()
+    if not args.email.lower().endswith("@example.com"):
+        parser.error("Use a synthetic @example.com email.")
+    if not 1 <= args.tasks <= 1000:
+        parser.error("Task count must be between 1 and 1000.")
+    password = getpass.getpass("New demo account password: ")
+    if len(password) < 8:
+        parser.error("Password must contain at least 8 characters.")
+    if password != getpass.getpass("Confirm password: "):
+        parser.error("Passwords do not match.")
+    seed_demo_data(args.email.strip().lower(), password, args.tasks)

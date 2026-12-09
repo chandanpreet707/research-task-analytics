@@ -1,3 +1,4 @@
+import { useAuth } from '../context/AuthContext';
 import { useMemo, useState } from 'react';
 import {
   Alert,
@@ -75,6 +76,8 @@ function TimestampCell({ value }: { value: string | null }) {
 
 export function TasksPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id;
 
   // Filter & sort controls
   const [search, setSearch] = useState('');
@@ -95,7 +98,7 @@ export function TasksPage() {
   }>({ open: false, message: '', severity: 'success' });
 
   const tasksQuery = useQuery({
-    queryKey: ['tasks', { statusFilter, priorityFilter, search, sortBy, sortOrder }],
+    queryKey: ['tasks', userId, { statusFilter, priorityFilter, search, sortBy, sortOrder }],
     queryFn: () =>
       fetchTasks({
         status: statusFilter,
@@ -107,9 +110,9 @@ export function TasksPage() {
   });
 
   const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: ['tasks'] });
-    queryClient.invalidateQueries({ queryKey: ['stats'] });
-    queryClient.invalidateQueries({ queryKey: ['forecast'] });
+    queryClient.invalidateQueries({ queryKey: ['tasks', userId] });
+    queryClient.invalidateQueries({ queryKey: ['stats', userId] });
+    queryClient.invalidateQueries({ queryKey: ['forecast', userId] });
   };
 
   const createMutation = useMutation({

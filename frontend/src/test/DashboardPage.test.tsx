@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as analyticsApi from '../api/analytics';
 import { DashboardPage } from '../pages/DashboardPage';
 
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'test-user' } }) }));
+
 vi.mock('@mui/x-charts', () => ({
   BarChart: () => <div data-testid="mock-bar-chart" />,
   LineChart: () => <div data-testid="mock-line-chart" />,
