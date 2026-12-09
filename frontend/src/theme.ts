@@ -32,10 +32,20 @@ export const appTheme = createTheme({
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { textTransform: 'none', borderRadius: 8, fontWeight: 600, boxShadow: 'none', '&:hover': { boxShadow: 'none' } },
-        containedPrimary: { '&:hover': { backgroundColor: '#007BCF', color: '#ffffff' } },
-        textPrimary: { color: '#0069B5' },
-        outlinedPrimary: { color: '#0069B5' },
+        root: {
+          textTransform: 'none',
+          borderRadius: 8,
+          fontWeight: 600,
+          boxShadow: 'none',
+          '&:hover': { boxShadow: 'none' },
+          '&.MuiButton-contained.MuiButton-colorPrimary:not(.Mui-disabled):hover': {
+            backgroundColor: '#005C9E',
+            color: '#ffffff',
+          },
+          '&.MuiButton-text.MuiButton-colorPrimary:not(.Mui-disabled), &.MuiButton-outlined.MuiButton-colorPrimary:not(.Mui-disabled)': {
+            color: '#0069B5',
+          },
+        },
       },
     },
     MuiOutlinedInput: {
