@@ -3,7 +3,7 @@ import { createTheme } from '@mui/material/styles';
 export const appTheme = createTheme({
   palette: {
     mode: 'light',
-    primary: { main: '#0096FF', light: '#65C1FF', dark: '#005C9E', contrastText: '#10263A' },
+    primary: { main: '#0096FF', light: '#65C1FF', dark: '#005C9E', contrastText: '#ffffff' },
     secondary: { main: '#0d9488' },
     success: { main: '#15803d' },
     warning: { main: '#b45309' },
@@ -38,12 +38,19 @@ export const appTheme = createTheme({
           fontWeight: 600,
           boxShadow: 'none',
           '&:hover': { boxShadow: 'none' },
+          '&.MuiButton-contained.MuiButton-colorPrimary:not(.Mui-disabled)': {
+            backgroundColor: '#006FC4',
+            color: '#ffffff',
+          },
           '&.MuiButton-contained.MuiButton-colorPrimary:not(.Mui-disabled):hover': {
             backgroundColor: '#005C9E',
             color: '#ffffff',
           },
           '&.MuiButton-text.MuiButton-colorPrimary:not(.Mui-disabled), &.MuiButton-outlined.MuiButton-colorPrimary:not(.Mui-disabled)': {
             color: '#0069B5',
+          },
+          '&.MuiButton-outlined.MuiButton-colorPrimary:not(.Mui-disabled)': {
+            borderColor: '#B6E0FF',
           },
         },
       },

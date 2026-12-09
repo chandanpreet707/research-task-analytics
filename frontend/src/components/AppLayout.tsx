@@ -14,7 +14,6 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material';
-import AnalyticsOutlinedIcon from '@mui/icons-material/AnalyticsOutlined';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
@@ -38,7 +37,7 @@ export function AppLayout() {
   const drawerContent = (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Toolbar sx={{ gap: 1.25 }}>
-        <Box sx={{ display: 'grid', placeItems: 'center', width: 34, height: 34, borderRadius: 1.5, bgcolor: 'primary.main', color: 'primary.contrastText', flexShrink: 0 }}><AnalyticsOutlinedIcon fontSize="small" /></Box>
+        <Box component="img" src="/favicon.svg" alt="" sx={{ width: 36, height: 36, flexShrink: 0, display: 'block' }} />
         <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.3 }}>
           Research Analytics
         </Typography>

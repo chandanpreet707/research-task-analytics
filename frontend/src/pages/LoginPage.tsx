@@ -10,7 +10,6 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import AnalyticsOutlinedIcon from '@mui/icons-material/AnalyticsOutlined';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { extractApiError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -58,7 +57,7 @@ export function LoginPage() {
         <Paper variant="outlined" sx={{ p: { xs: 3, sm: 4 }, borderRadius: 3, boxShadow: '0 12px 40px rgba(0, 92, 158, 0.06)' }}>
           <Stack spacing={3}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Box sx={{ display: 'flex', p: 1.25, bgcolor: '#EAF6FF', color: 'primary.main', borderRadius: 2 }}><AnalyticsOutlinedIcon fontSize="medium" /></Box>
+              <Box component="img" src="/favicon.svg" alt="" sx={{ width: 48, height: 48, flexShrink: 0, display: 'block' }} />
               <Box>
                 <Typography variant="h6">Research Task Analytics</Typography>
                 <Typography variant="body2" color="text.secondary">
