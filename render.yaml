@@ -58,5 +58,8 @@ services:
         value: /api
     routes:
       - type: rewrite
+        source: /api/*
+        destination: https://research-tasks-api.onrender.com/api/*
+      - type: rewrite
         source: /*
         destination: /index.html
