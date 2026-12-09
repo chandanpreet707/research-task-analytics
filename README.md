@@ -26,13 +26,13 @@ The system is designed around strict tenant isolation, server-enforced data inte
 **Hosted Application:** [https://research-tasks-web.onrender.com/](https://research-tasks-web.onrender.com/)
 
 ### Analytics Dashboard
-![Analytics Dashboard](docs/screenshots/dashboard.jpg)
+![Analytics Dashboard](docs/screenshots/dashboard.png)
 
 ### Task Management
-![Task Management](docs/screenshots/tasks.jpg)
+![Task Management](docs/screenshots/tasks.png)
 
 ### Sign In
-![Sign In](docs/screenshots/login.jpg)
+![Sign In](docs/screenshots/login.png)
 
 ---
 
