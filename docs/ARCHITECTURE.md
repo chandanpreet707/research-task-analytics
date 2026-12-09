@@ -1,7 +1,5 @@
 # System Architecture
 
-See [architecture diagrams](diagrams/README.md) for the runtime, deployment, domain classes, authentication, forecasting and ownership flows.
-
 ## High-Level Topology
 
 ```text
@@ -39,7 +37,7 @@ Nginx Container (Static SPA + Reverse Proxy)
   ON tasks (user_id, completed_at)
   WHERE status = 'done';
   ```
-  Paired with sargable UTC range predicates (`completed_at >= start_utc AND completed_at < end_utc`) and `COUNT(*)`, this permits a PostgreSQL **Index-Only Scan** when selected by the query planner, as observed in the benchmark (`Heap Fetches: 0`) for forecasting queries.
+  Paired with sargable UTC range predicates (`completed_at >= start_utc AND completed_at < end_utc`) and `COUNT(*)`, this unlocks a PostgreSQL **Index-Only Scan** (`Heap Fetches: 0`) for forecasting queries.
 
 ## Forecasting Methodology
 - **Window:** Last 28 complete UTC calendar days (`[today_utc - 28d, today_utc)`), excluding the current incomplete UTC day to prevent partial-day downward bias.
