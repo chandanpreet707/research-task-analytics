@@ -1,5 +1,7 @@
+import logging
 import uuid
 from datetime import UTC, datetime, timedelta
+from time import perf_counter
 
 import jwt
 from pwdlib import PasswordHash
@@ -8,6 +10,9 @@ from sqlalchemy.exc import IntegrityError
 from app.core.config import Settings
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
+
+
+logger = logging.getLogger("uvicorn.error")
 
 
 class AuthError(Exception):
@@ -101,11 +106,23 @@ class AuthService:
             raise EmailAlreadyExistsError("An account with this email already exists") from exc
 
     def authenticate_user(self, email: str, password: str) -> tuple[User, str]:
+        started = perf_counter()
         normalized_email = self._normalize_email(email)
         user = self.user_repo.get_by_email(normalized_email)
+        lookup_done = perf_counter()
 
         if user is None or not self.verify_password(password, user.hashed_password):
             raise InvalidCredentialsError("Invalid email or password")
+        verification_done = perf_counter()
 
         access_token = self.create_access_token(user.id)
+        token_done = perf_counter()
+        logger.info(
+            "auth_login_success db_lookup_ms=%.2f password_verify_ms=%.2f "
+            "jwt_ms=%.2f total_ms=%.2f",
+            (lookup_done - started) * 1000,
+            (verification_done - lookup_done) * 1000,
+            (token_done - verification_done) * 1000,
+            (token_done - started) * 1000,
+        )
         return user, access_token
