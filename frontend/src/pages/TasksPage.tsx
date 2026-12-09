@@ -5,6 +5,7 @@ import {
   Button,
   Chip,
   IconButton,
+  InputAdornment,
   MenuItem,
   Paper,
   Snackbar,
@@ -14,6 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { DataGrid, type GridColDef } from '@mui/x-data-grid';
@@ -31,18 +33,17 @@ import type {
   TaskStatus,
 } from '../types/api';
 
-const STATUS_META: Record<TaskStatus, { label: string; color: 'default' | 'info' | 'success' }> = {
-  todo: { label: 'To Do', color: 'default' },
-  'in-progress': { label: 'In Progress', color: 'info' },
-  done: { label: 'Done', color: 'success' },
+const STATUS_META: Record<TaskStatus, { label: string; bg: string; fg: string }> = {
+  todo: { label: 'To Do', bg: '#eef2f7', fg: '#475569' },
+  'in-progress': { label: 'In Progress', bg: '#eef0ff', fg: '#3730a3' },
+  done: { label: 'Done', bg: '#e9f8ef', fg: '#166534' },
 };
 
-const PRIORITY_META: Record<TaskPriority, { label: string; color: 'default' | 'warning' | 'error' }> =
-  {
-    low: { label: 'Low', color: 'default' },
-    medium: { label: 'Medium', color: 'warning' },
-    high: { label: 'High', color: 'error' },
-  };
+const PRIORITY_META: Record<TaskPriority, { label: string; bg: string; fg: string }> = {
+  low: { label: 'Low', bg: '#eef2f7', fg: '#475569' },
+  medium: { label: 'Medium', bg: '#fff4df', fg: '#92400e' },
+  high: { label: 'High', bg: '#ffe9ee', fg: '#9f1239' },
+};
 
 function formatDateTime(value: string | null): string {
   if (!value) return '—';
@@ -204,7 +205,7 @@ export function TasksPage() {
         width: 120,
         renderCell: (params) => {
           const meta = STATUS_META[params.row.status];
-          return <Chip label={meta.label} color={meta.color} size="small" variant="outlined" />;
+          return <Chip label={meta.label} size="small" sx={{ bgcolor: meta.bg, color: meta.fg }} />;
         },
       },
       {
@@ -213,7 +214,7 @@ export function TasksPage() {
         width: 95,
         renderCell: (params) => {
           const meta = PRIORITY_META[params.row.priority];
-          return <Chip label={meta.label} color={meta.color} size="small" />;
+          return <Chip label={meta.label} size="small" sx={{ bgcolor: meta.bg, color: meta.fg }} />;
         },
       },
       {
@@ -259,9 +260,9 @@ export function TasksPage() {
         sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}
       >
         <Box>
-          <Typography variant="h5">Task Management</Typography>
+          <Typography variant="h5">Research tasks</Typography>
           <Typography variant="body2" color="text.secondary">
-            Filter, sort, and manage your research tasks
+            Organize, track and manage your research activities.
           </Typography>
         </Box>
         <Button variant="contained" startIcon={<AddIcon />} onClick={handleOpenCreate}>
@@ -270,11 +271,12 @@ export function TasksPage() {
       </Stack>
 
       {/* Filter & Sort Controls */}
-      <Paper variant="outlined" sx={{ p: 2, minWidth: 0 }}>
+      <Paper variant="outlined" sx={{ p: 2, minWidth: 0, borderRadius: 2 }}>
         <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'minmax(180px, 2fr) repeat(4, minmax(110px, 1fr))' }, alignItems: 'center' }}>
           <TextField
             label="Search tasks"
             placeholder="Title or description..."
+            slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchOutlinedIcon fontSize="small" color="action" /></InputAdornment> } }}
             size="small"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -353,7 +355,7 @@ export function TasksPage() {
       )}
 
       {/* MUI X Data Grid */}
-      <Paper variant="outlined" sx={{ p: 0, minWidth: 0, overflow: 'hidden' }}>
+      <Paper variant="outlined" sx={{ p: 0, minWidth: 0, overflow: 'hidden', borderRadius: 2 }}>
         <Box sx={{ height: Math.min(620, Math.max(260, 112 + Math.min(tasksQuery.data?.length ?? 0, 10) * 60)), width: '100%', minWidth: 0 }}>
           <DataGrid
             rows={tasksQuery.data ?? []}
@@ -366,7 +368,7 @@ export function TasksPage() {
             initialState={{
               pagination: { paginationModel: { pageSize: 10, page: 0 } },
             }}
-            sx={{ border: 0, '& .MuiDataGrid-columnHeaders': { bgcolor: 'background.default' } }}
+            sx={{ border: 0, '& .MuiDataGrid-columnHeader': { bgcolor: '#f8f9fc', color: 'text.secondary' }, '& .MuiDataGrid-columnHeaderTitle': { fontWeight: 600 }, '& .MuiDataGrid-cell': { borderColor: '#edf0f6' }, '& .MuiDataGrid-row:hover': { bgcolor: '#f8f9ff' } }}
           />
         </Box>
       </Paper>

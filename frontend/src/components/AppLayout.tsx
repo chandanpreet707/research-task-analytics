@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AppBar,
+  Avatar,
   Box,
   Button,
   Divider,
@@ -37,13 +38,14 @@ export function AppLayout() {
   const drawerContent = (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Toolbar sx={{ gap: 1.25 }}>
-        <AnalyticsOutlinedIcon color="primary" />
+        <Box sx={{ display: 'grid', placeItems: 'center', width: 34, height: 34, borderRadius: 1.5, bgcolor: 'primary.main', color: 'white', flexShrink: 0 }}><AnalyticsOutlinedIcon fontSize="small" /></Box>
         <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.3 }}>
           Research Analytics
         </Typography>
       </Toolbar>
       <Divider />
-      <List sx={{ px: 1.5, py: 2, flexGrow: 1 }}>
+      <Typography variant="caption" sx={{ px: 2.5, pt: 2.5, color: 'text.secondary', fontWeight: 600, letterSpacing: '0.06em' }}>WORKSPACE</Typography>
+      <List sx={{ px: 1.5, py: 1, flexGrow: 1 }}>
         {NAV_ITEMS.map((item) => {
           const selected = location.pathname === item.path;
           return (
@@ -54,16 +56,17 @@ export function AppLayout() {
                 navigate(item.path);
                 setMobileOpen(false);
               }}
-              sx={{ borderRadius: 2, mb: 0.5, '&.Mui-selected': { bgcolor: 'primary.main', color: 'primary.contrastText', '& .MuiListItemIcon-root': { color: 'inherit' }, '&:hover': { bgcolor: 'primary.dark' } } }}
+              sx={{ borderRadius: 1.25, minHeight: 42, mb: 0.5, color: 'text.secondary', '&.Mui-selected': { bgcolor: '#eef0ff', color: '#3730a3', '& .MuiListItemIcon-root': { color: 'inherit' }, '&:hover': { bgcolor: '#e0e4ff' } } }}
             >
-              <ListItemIcon sx={{ minWidth: 38 }}>{item.icon}</ListItemIcon>
-              <ListItemText primary={item.label} />
+              <ListItemIcon sx={{ minWidth: 34, color: 'inherit', '& svg': { fontSize: 20 } }}>{item.icon}</ListItemIcon>
+              <ListItemText primary={item.label} slotProps={{ primary: { variant: 'body2', fontWeight: selected ? 650 : 500 } }} />
             </ListItemButton>
           );
         })}
       </List>
       <Divider />
       <Box sx={{ p: 2 }}>
+        <Avatar sx={{ width: 32, height: 32, bgcolor: '#eef0ff', color: '#3730a3', fontSize: 14, fontWeight: 700, mb: 1 }}>{user?.email?.charAt(0).toUpperCase() || 'R'}</Avatar>
         <Typography
           variant="caption"
           color="text.secondary"
@@ -76,7 +79,7 @@ export function AppLayout() {
           {user?.email}
         </Typography>
         <Button
-          variant="outlined"
+          variant="text"
           color="inherit"
           size="small"
           fullWidth
@@ -98,6 +101,7 @@ export function AppLayout() {
         sx={{
           width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
           ml: { md: `${DRAWER_WIDTH}px` },
+          border: 0,
           borderBottom: '1px solid',
           borderColor: 'divider',
           bgcolor: 'background.paper',

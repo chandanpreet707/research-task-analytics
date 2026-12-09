@@ -57,9 +57,9 @@ export function DashboardPage() {
         sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}
       >
         <Box>
-          <Typography variant="h5">Research Analytics Overview</Typography>
+          <Typography variant="h5">Research overview</Typography>
           <Typography variant="body2" color="text.secondary">
-            Real-time task metrics and 7-day completion forecast (UTC)
+            Track your research workload and upcoming completions.
           </Typography>
         </Box>
         <Button variant="contained" onClick={() => navigate('/tasks')}>
@@ -107,6 +107,7 @@ export function DashboardPage() {
         />
         <KpiCard
           title="Completed"
+          tone="green"
           value={stats?.completed_tasks ?? 0}
           subtitle="Marked as done"
           icon={<AssignmentTurnedInOutlinedIcon />}
@@ -114,20 +115,23 @@ export function DashboardPage() {
         />
         <KpiCard
           title="Pending"
+          tone="amber"
           value={stats?.pending_tasks ?? 0}
           subtitle="Todo & in-progress"
           icon={<HourglassEmptyOutlinedIcon />}
           loading={isLoading}
         />
         <KpiCard
-          title="Avg Completion Time"
+          title="Avg. completion time"
+          tone="slate"
           value={avgHoursDisplay}
           subtitle="Created to completed"
           icon={<ScheduleOutlinedIcon />}
           loading={isLoading}
         />
         <KpiCard
-          title="7-Day Forecast"
+          title="7-day forecast"
+          tone="teal"
           value={forecast ? forecast.predicted_7_day_total.toFixed(1) : '0.0'}
           subtitle={
             forecast
@@ -162,8 +166,8 @@ export function DashboardPage() {
               gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 3fr) minmax(0, 2fr)' },
             }}
           >
-            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
-              <Typography variant="h6">Historical Daily Completions</Typography>
+            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0, borderRadius: 2 }}>
+              <Typography variant="h6">Completion activity</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                 {forecast
                   ? `${forecast.window_start_utc} to ${forecast.window_end_utc} · UTC`
@@ -174,6 +178,7 @@ export function DashboardPage() {
               ) : (
                 <BarChart
                   height={260}
+                  grid={{ horizontal: true }}
                   xAxis={[
                     {
                       scaleType: 'band',
@@ -186,15 +191,15 @@ export function DashboardPage() {
                     {
                       data: forecast.historical_daily.map((d) => d.completed_count),
                       label: 'Completed',
-                      color: '#1e3a5f',
+                      color: '#6366f1',
                     },
                   ]}
                 />
               )}
             </Paper>
 
-            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
-              <Typography variant="h6">7-Day Completion Forecast</Typography>
+            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0, borderRadius: 2 }}>
+              <Typography variant="h6">7-day completion forecast</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                 Projected daily completions using 28-day moving average
               </Typography>
@@ -203,6 +208,7 @@ export function DashboardPage() {
               ) : (
                 <LineChart
                   height={260}
+                  grid={{ horizontal: true }}
                   xAxis={[
                     {
                       scaleType: 'point',
@@ -215,7 +221,7 @@ export function DashboardPage() {
                     {
                       data: forecast.daily_predictions.map((d) => d.predicted_completions),
                       label: 'Predicted / Day',
-                      color: '#0f766e',
+                      color: '#0d9488',
                     },
                   ]}
                 />
@@ -236,15 +242,16 @@ export function DashboardPage() {
               gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' },
             }}
           >
-            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
+            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0, borderRadius: 2 }}>
               <Typography variant="h6" sx={{ mb: 1.5 }}>
-                Tasks by Status
+                Tasks by status
               </Typography>
               {isLoading || !stats ? (
                 <Skeleton variant="rounded" height={240} />
               ) : (
                 <BarChart
                   height={220}
+                  grid={{ horizontal: true }}
                   yAxis={[{ min: 0, tickMinStep: 1 }]}
                   xAxis={[{ scaleType: 'band', data: ['To Do', 'In Progress', 'Done'] }]}
                   series={[
@@ -255,22 +262,23 @@ export function DashboardPage() {
                         stats.status_breakdown.done,
                       ],
                       label: 'Tasks',
-                      color: '#1e3a5f',
+                      color: '#6366f1',
                     },
                   ]}
                 />
               )}
             </Paper>
 
-            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
+            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0, borderRadius: 2 }}>
               <Typography variant="h6" sx={{ mb: 1.5 }}>
-                Tasks by Priority
+                Tasks by priority
               </Typography>
               {isLoading || !stats ? (
                 <Skeleton variant="rounded" height={240} />
               ) : (
                 <BarChart
                   height={220}
+                  grid={{ horizontal: true }}
                   yAxis={[{ min: 0, tickMinStep: 1 }]}
                   xAxis={[{ scaleType: 'band', data: ['Low', 'Medium', 'High'] }]}
                   series={[
@@ -281,7 +289,7 @@ export function DashboardPage() {
                         stats.priority_breakdown.high,
                       ],
                       label: 'Tasks',
-                      color: '#0f766e',
+                      color: '#0d9488',
                     },
                   ]}
                 />

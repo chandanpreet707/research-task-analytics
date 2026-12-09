@@ -55,10 +55,10 @@ export function LoginPage() {
       }}
     >
       <Container maxWidth="xs">
-        <Paper variant="outlined" sx={{ p: { xs: 3, sm: 4 }, boxShadow: '0 8px 32px rgba(15, 23, 42, 0.06)' }}>
+        <Paper variant="outlined" sx={{ p: { xs: 3, sm: 4 }, borderRadius: 3, boxShadow: '0 12px 40px rgba(49, 46, 129, 0.06)' }}>
           <Stack spacing={3}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Box sx={{ display: 'flex', p: 1.25, bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 2 }}><AnalyticsOutlinedIcon fontSize="medium" /></Box>
+              <Box sx={{ display: 'flex', p: 1.25, bgcolor: '#eef0ff', color: 'primary.main', borderRadius: 2 }}><AnalyticsOutlinedIcon fontSize="medium" /></Box>
               <Box>
                 <Typography variant="h6">Research Task Analytics</Typography>
                 <Typography variant="body2" color="text.secondary">
