@@ -59,7 +59,7 @@ export function AppLayout() {
               sx={{ borderRadius: 1.25, minHeight: 42, mb: 0.5, color: 'text.secondary', '&.Mui-selected': { bgcolor: '#eef0ff', color: '#3730a3', '& .MuiListItemIcon-root': { color: 'inherit' }, '&:hover': { bgcolor: '#e0e4ff' } } }}
             >
               <ListItemIcon sx={{ minWidth: 34, color: 'inherit', '& svg': { fontSize: 20 } }}>{item.icon}</ListItemIcon>
-              <ListItemText primary={item.label} slotProps={{ primary: { variant: 'body2', fontWeight: selected ? 650 : 500 } }} />
+              <ListItemText primary={item.label} slotProps={{ primary: { variant: 'body2', sx: { fontWeight: selected ? 650 : 500 } } }} />
             </ListItemButton>
           );
         })}

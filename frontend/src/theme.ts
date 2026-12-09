@@ -42,7 +42,7 @@ export const appTheme = createTheme({
       },
     },
     MuiChip: {
-      styleOverrides: { root: { fontWeight: 600, borderRadius: 6 }, labelSmall: { paddingLeft: 8, paddingRight: 8 } },
+      styleOverrides: { root: { fontWeight: 600, borderRadius: 6, '&.MuiChip-sizeSmall .MuiChip-label': { paddingLeft: 8, paddingRight: 8 } } },
     },
     MuiDialog: { styleOverrides: { paper: { borderRadius: 16 } } },
     MuiTooltip: { styleOverrides: { tooltip: { fontSize: '0.75rem', backgroundColor: '#263249' } } },
