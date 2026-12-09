@@ -11,7 +11,7 @@ interface KpiCardProps {
 }
 
 const tones = {
-  indigo: { bg: '#eef0ff', fg: '#4338ca' },
+  indigo: { bg: '#EAF6FF', fg: '#0069B5' },
   green: { bg: '#e9f8ef', fg: '#15803d' },
   amber: { bg: '#fff4df', fg: '#a16207' },
   slate: { bg: '#eef2f7', fg: '#475569' },

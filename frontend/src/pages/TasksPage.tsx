@@ -35,7 +35,7 @@ import type {
 
 const STATUS_META: Record<TaskStatus, { label: string; bg: string; fg: string }> = {
   todo: { label: 'To Do', bg: '#eef2f7', fg: '#475569' },
-  'in-progress': { label: 'In Progress', bg: '#eef0ff', fg: '#3730a3' },
+  'in-progress': { label: 'In Progress', bg: '#EAF6FF', fg: '#005C9E' },
   done: { label: 'Done', bg: '#e9f8ef', fg: '#166534' },
 };
 
@@ -368,7 +368,7 @@ export function TasksPage() {
             initialState={{
               pagination: { paginationModel: { pageSize: 10, page: 0 } },
             }}
-            sx={{ border: 0, '& .MuiDataGrid-columnHeader': { bgcolor: '#f8f9fc', color: 'text.secondary' }, '& .MuiDataGrid-columnHeaderTitle': { fontWeight: 600 }, '& .MuiDataGrid-cell': { borderColor: '#edf0f6' }, '& .MuiDataGrid-row:hover': { bgcolor: '#f8f9ff' } }}
+            sx={{ border: 0, '& .MuiDataGrid-columnHeader': { bgcolor: '#f8f9fc', color: 'text.secondary' }, '& .MuiDataGrid-columnHeaderTitle': { fontWeight: 600 }, '& .MuiDataGrid-cell': { borderColor: '#edf0f6' }, '& .MuiDataGrid-row:hover': { bgcolor: '#F3F9FF' } }}
           />
         </Box>
       </Paper>

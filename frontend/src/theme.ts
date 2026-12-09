@@ -3,12 +3,12 @@ import { createTheme } from '@mui/material/styles';
 export const appTheme = createTheme({
   palette: {
     mode: 'light',
-    primary: { main: '#4f46e5', light: '#818cf8', dark: '#3730a3', contrastText: '#ffffff' },
+    primary: { main: '#0096FF', light: '#65C1FF', dark: '#005C9E', contrastText: '#10263A' },
     secondary: { main: '#0d9488' },
     success: { main: '#15803d' },
     warning: { main: '#b45309' },
     error: { main: '#be123c' },
-    info: { main: '#4338ca' },
+    info: { main: '#0069B5' },
     background: { default: '#f8f9fc', paper: '#ffffff' },
     text: { primary: '#182035', secondary: '#58657a' },
     divider: '#e5e9f2',
@@ -33,6 +33,9 @@ export const appTheme = createTheme({
       defaultProps: { disableElevation: true },
       styleOverrides: {
         root: { textTransform: 'none', borderRadius: 8, fontWeight: 600, boxShadow: 'none', '&:hover': { boxShadow: 'none' } },
+        containedPrimary: { '&:hover': { backgroundColor: '#007BCF', color: '#ffffff' } },
+        textPrimary: { color: '#0069B5' },
+        outlinedPrimary: { color: '#0069B5' },
       },
     },
     MuiOutlinedInput: {

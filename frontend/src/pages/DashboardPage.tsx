@@ -191,7 +191,7 @@ export function DashboardPage() {
                     {
                       data: forecast.historical_daily.map((d) => d.completed_count),
                       label: 'Completed',
-                      color: '#6366f1',
+                      color: '#0096FF',
                     },
                   ]}
                 />
@@ -262,7 +262,7 @@ export function DashboardPage() {
                         stats.status_breakdown.done,
                       ],
                       label: 'Tasks',
-                      color: '#6366f1',
+                      color: '#0096FF',
                     },
                   ]}
                 />

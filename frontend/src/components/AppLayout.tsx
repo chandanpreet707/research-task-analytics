@@ -38,7 +38,7 @@ export function AppLayout() {
   const drawerContent = (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Toolbar sx={{ gap: 1.25 }}>
-        <Box sx={{ display: 'grid', placeItems: 'center', width: 34, height: 34, borderRadius: 1.5, bgcolor: 'primary.main', color: 'white', flexShrink: 0 }}><AnalyticsOutlinedIcon fontSize="small" /></Box>
+        <Box sx={{ display: 'grid', placeItems: 'center', width: 34, height: 34, borderRadius: 1.5, bgcolor: 'primary.main', color: 'primary.contrastText', flexShrink: 0 }}><AnalyticsOutlinedIcon fontSize="small" /></Box>
         <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.3 }}>
           Research Analytics
         </Typography>
@@ -56,7 +56,7 @@ export function AppLayout() {
                 navigate(item.path);
                 setMobileOpen(false);
               }}
-              sx={{ borderRadius: 1.25, minHeight: 42, mb: 0.5, color: 'text.secondary', '&.Mui-selected': { bgcolor: '#eef0ff', color: '#3730a3', '& .MuiListItemIcon-root': { color: 'inherit' }, '&:hover': { bgcolor: '#e0e4ff' } } }}
+              sx={{ borderRadius: 1.25, minHeight: 42, mb: 0.5, color: 'text.secondary', '&.Mui-selected': { bgcolor: '#EAF6FF', color: '#005C9E', '& .MuiListItemIcon-root': { color: 'inherit' }, '&:hover': { bgcolor: '#D9EEFF' } } }}
             >
               <ListItemIcon sx={{ minWidth: 34, color: 'inherit', '& svg': { fontSize: 20 } }}>{item.icon}</ListItemIcon>
               <ListItemText primary={item.label} slotProps={{ primary: { variant: 'body2', sx: { fontWeight: selected ? 650 : 500 } } }} />
@@ -66,7 +66,7 @@ export function AppLayout() {
       </List>
       <Divider />
       <Box sx={{ p: 2 }}>
-        <Avatar sx={{ width: 32, height: 32, bgcolor: '#eef0ff', color: '#3730a3', fontSize: 14, fontWeight: 700, mb: 1 }}>{user?.email?.charAt(0).toUpperCase() || 'R'}</Avatar>
+        <Avatar sx={{ width: 32, height: 32, bgcolor: '#EAF6FF', color: '#005C9E', fontSize: 14, fontWeight: 700, mb: 1 }}>{user?.email?.charAt(0).toUpperCase() || 'R'}</Avatar>
         <Typography
           variant="caption"
           color="text.secondary"
