@@ -21,11 +21,11 @@ import MenuIcon from '@mui/icons-material/Menu';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-const DRAWER_WIDTH = 240;
+const DRAWER_WIDTH = 224;
 
 const NAV_ITEMS = [
-  { label: 'Analytics Dashboard', path: '/', icon: <DashboardOutlinedIcon /> },
-  { label: 'Task Management', path: '/tasks', icon: <AssignmentOutlinedIcon /> },
+  { label: 'Overview', path: '/', icon: <DashboardOutlinedIcon /> },
+  { label: 'Tasks', path: '/tasks', icon: <AssignmentOutlinedIcon /> },
 ];
 
 export function AppLayout() {
@@ -38,7 +38,7 @@ export function AppLayout() {
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Toolbar sx={{ gap: 1.25 }}>
         <AnalyticsOutlinedIcon color="primary" />
-        <Typography variant="subtitle1" noWrap sx={{ fontWeight: 600 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.3 }}>
           Research Analytics
         </Typography>
       </Toolbar>
@@ -54,7 +54,7 @@ export function AppLayout() {
                 navigate(item.path);
                 setMobileOpen(false);
               }}
-              sx={{ borderRadius: 1.5, mb: 0.5 }}
+              sx={{ borderRadius: 2, mb: 0.5, '&.Mui-selected': { bgcolor: 'primary.main', color: 'primary.contrastText', '& .MuiListItemIcon-root': { color: 'inherit' }, '&:hover': { bgcolor: 'primary.dark' } } }}
             >
               <ListItemIcon sx={{ minWidth: 38 }}>{item.icon}</ListItemIcon>
               <ListItemText primary={item.label} />
@@ -113,8 +113,8 @@ export function AppLayout() {
           >
             <MenuIcon />
           </IconButton>
-          <Typography variant="h6" noWrap sx={{ flexGrow: 1 }}>
-            {NAV_ITEMS.find((i) => i.path === location.pathname)?.label ?? 'Workspace'}
+          <Typography variant="body2" noWrap sx={{ flexGrow: 1, color: 'text.secondary' }}>
+            Workspace / {NAV_ITEMS.find((i) => i.path === location.pathname)?.label ?? 'Overview'}
           </Typography>
         </Toolbar>
       </AppBar>
@@ -153,9 +153,10 @@ export function AppLayout() {
         component="main"
         sx={{
           flexGrow: 1,
-          p: { xs: 2, sm: 3 },
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
-          mt: '64px',
+          p: { xs: 2, sm: 3, xl: 4 },
+          minWidth: 0,
+          width: 0,
+          mt: { xs: '56px', sm: '64px' },
         }}
       >
         <Outlet />

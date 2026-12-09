@@ -145,42 +145,12 @@ export function TasksPage() {
         field: 'title',
         headerName: 'Title',
         flex: 1.5,
-        minWidth: 220,
-      },
-      {
-        field: 'status',
-        headerName: 'Status',
-        width: 135,
-        renderCell: (params) => {
-          const meta = STATUS_META[params.row.status];
-          return <Chip label={meta.label} color={meta.color} size="small" variant="outlined" />;
-        },
-      },
-      {
-        field: 'priority',
-        headerName: 'Priority',
-        width: 120,
-        renderCell: (params) => {
-          const meta = PRIORITY_META[params.row.priority];
-          return <Chip label={meta.label} color={meta.color} size="small" />;
-        },
-      },
-      {
-        field: 'created_at',
-        headerName: 'Created',
-        width: 175,
-        valueFormatter: (value: string) => formatDateTime(value),
-      },
-      {
-        field: 'completed_at',
-        headerName: 'Completed',
-        width: 175,
-        valueFormatter: (value: string | null) => formatDateTime(value),
+        minWidth: 170,
       },
       {
         field: 'actions',
         headerName: 'Actions',
-        width: 110,
+        width: 100,
         sortable: false,
         filterable: false,
         renderCell: (params) => (
@@ -211,6 +181,37 @@ export function TasksPage() {
           </Stack>
         ),
       },
+      {
+        field: 'status',
+        headerName: 'Status',
+        width: 120,
+        renderCell: (params) => {
+          const meta = STATUS_META[params.row.status];
+          return <Chip label={meta.label} color={meta.color} size="small" variant="outlined" />;
+        },
+      },
+      {
+        field: 'priority',
+        headerName: 'Priority',
+        width: 95,
+        renderCell: (params) => {
+          const meta = PRIORITY_META[params.row.priority];
+          return <Chip label={meta.label} color={meta.color} size="small" />;
+        },
+      },
+      {
+        field: 'created_at',
+        headerName: 'Created',
+        width: 155,
+        valueFormatter: (value: string) => formatDateTime(value),
+      },
+      {
+        field: 'completed_at',
+        headerName: 'Completed',
+        width: 155,
+        valueFormatter: (value: string | null) => formatDateTime(value),
+      },
+
     ],
     [],
   );
@@ -250,15 +251,15 @@ export function TasksPage() {
       </Stack>
 
       {/* Filter & Sort Controls */}
-      <Paper sx={{ p: 2 }}>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
+      <Paper variant="outlined" sx={{ p: 2, minWidth: 0 }}>
+        <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', xl: 'minmax(180px, 2fr) repeat(4, minmax(130px, 1fr))' }, alignItems: 'center' }}>
           <TextField
             label="Search tasks"
             placeholder="Title or description..."
             size="small"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            sx={{ flexGrow: 1, minWidth: 200 }}
+            fullWidth
           />
           <TextField
             select
@@ -266,7 +267,7 @@ export function TasksPage() {
             size="small"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as TaskStatus | '')}
-            sx={{ minWidth: 145 }}
+            fullWidth
           >
             <MenuItem value="">All Statuses</MenuItem>
             <MenuItem value="todo">To Do</MenuItem>
@@ -279,7 +280,7 @@ export function TasksPage() {
             size="small"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value as TaskPriority | '')}
-            sx={{ minWidth: 145 }}
+            fullWidth
           >
             <MenuItem value="">All Priorities</MenuItem>
             <MenuItem value="low">Low</MenuItem>
@@ -292,7 +293,7 @@ export function TasksPage() {
             size="small"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as TaskSortBy)}
-            sx={{ minWidth: 155 }}
+            fullWidth
           >
             <MenuItem value="created_at">Created Date</MenuItem>
             <MenuItem value="completed_at">Completed Date</MenuItem>
@@ -306,7 +307,7 @@ export function TasksPage() {
             size="small"
             value={sortOrder}
             onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-            sx={{ minWidth: 120 }}
+            fullWidth
           >
             <MenuItem value="desc">Desc</MenuItem>
             <MenuItem value="asc">Asc</MenuItem>
@@ -323,7 +324,7 @@ export function TasksPage() {
               Reset
             </Button>
           )}
-        </Stack>
+        </Box>
       </Paper>
 
       {tasksQuery.error && (
@@ -333,18 +334,19 @@ export function TasksPage() {
       )}
 
       {/* MUI X Data Grid */}
-      <Paper sx={{ p: 0, overflow: 'hidden' }}>
-        <Box sx={{ height: 560, width: '100%' }}>
+      <Paper variant="outlined" sx={{ p: 0, minWidth: 0, overflow: 'hidden' }}>
+        <Box sx={{ height: Math.min(620, Math.max(260, 112 + Math.min(tasksQuery.data?.length ?? 0, 10) * 52)), width: '100%', minWidth: 0 }}>
           <DataGrid
             rows={tasksQuery.data ?? []}
             columns={columns}
             loading={tasksQuery.isLoading}
             disableRowSelectionOnClick
+            disableColumnSorting
             pageSizeOptions={[10, 25, 50]}
             initialState={{
               pagination: { paginationModel: { pageSize: 10, page: 0 } },
             }}
-            sx={{ border: 0 }}
+            sx={{ border: 0, '& .MuiDataGrid-columnHeaders': { bgcolor: 'background.default' } }}
           />
         </Box>
       </Paper>

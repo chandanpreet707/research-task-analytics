@@ -47,7 +47,7 @@ export function LoginPage() {
   return (
     <Box
       sx={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         display: 'flex',
         alignItems: 'center',
         bgcolor: 'background.default',
@@ -55,10 +55,10 @@ export function LoginPage() {
       }}
     >
       <Container maxWidth="xs">
-        <Paper sx={{ p: 4 }}>
+        <Paper variant="outlined" sx={{ p: { xs: 3, sm: 4 }, boxShadow: '0 8px 32px rgba(15, 23, 42, 0.06)' }}>
           <Stack spacing={3}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <AnalyticsOutlinedIcon color="primary" fontSize="large" />
+              <Box sx={{ display: 'flex', p: 1.25, bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 2 }}><AnalyticsOutlinedIcon fontSize="medium" /></Box>
               <Box>
                 <Typography variant="h6">Research Task Analytics</Typography>
                 <Typography variant="body2" color="text.secondary">

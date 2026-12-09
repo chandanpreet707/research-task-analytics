@@ -94,8 +94,7 @@ export function DashboardPage() {
           gap: 2,
           gridTemplateColumns: {
             xs: '1fr',
-            sm: 'repeat(2, 1fr)',
-            lg: 'repeat(5, 1fr)',
+            sm: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))',
           },
         }}
       >
@@ -160,21 +159,21 @@ export function DashboardPage() {
             sx={{
               display: 'grid',
               gap: 2.5,
-              gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' },
+              gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 3fr) minmax(0, 2fr)' },
             }}
           >
-            <Paper sx={{ p: 3 }}>
-              <Typography variant="h6">Historical Daily Completions (Last 28 UTC Days)</Typography>
+            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
+              <Typography variant="h6">Historical Daily Completions</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                 {forecast
-                  ? `Observation window: ${forecast.window_start_utc} to ${forecast.window_end_utc} (excludes current incomplete UTC day)`
+                  ? `${forecast.window_start_utc} to ${forecast.window_end_utc} · UTC`
                   : 'Loading historical window...'}
               </Typography>
               {isLoading || !forecast ? (
                 <Skeleton variant="rounded" height={280} />
               ) : (
                 <BarChart
-                  height={280}
+                  height={260}
                   xAxis={[
                     {
                       scaleType: 'band',
@@ -182,7 +181,7 @@ export function DashboardPage() {
                       label: 'UTC Date',
                     },
                   ]}
-                  yAxis={[{ label: 'Completed Tasks' }]}
+                  yAxis={[{ min: 0, max: Math.max(1, ...forecast.historical_daily.map((d) => d.completed_count)), tickMinStep: 1 }]}
                   series={[
                     {
                       data: forecast.historical_daily.map((d) => d.completed_count),
@@ -194,7 +193,7 @@ export function DashboardPage() {
               )}
             </Paper>
 
-            <Paper sx={{ p: 3 }}>
+            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
               <Typography variant="h6">7-Day Completion Forecast</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                 Projected daily completions using 28-day moving average
@@ -203,7 +202,7 @@ export function DashboardPage() {
                 <Skeleton variant="rounded" height={280} />
               ) : (
                 <LineChart
-                  height={280}
+                  height={260}
                   xAxis={[
                     {
                       scaleType: 'point',
@@ -211,7 +210,7 @@ export function DashboardPage() {
                       label: 'Forecast UTC Date',
                     },
                   ]}
-                  yAxis={[{ label: 'Predicted', min: 0 }]}
+                  yAxis={[{ min: 0, max: Math.max(1, ...forecast.daily_predictions.map((d) => d.predicted_completions)) }]}
                   series={[
                     {
                       data: forecast.daily_predictions.map((d) => d.predicted_completions),
@@ -234,10 +233,10 @@ export function DashboardPage() {
             sx={{
               display: 'grid',
               gap: 2.5,
-              gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+              gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' },
             }}
           >
-            <Paper sx={{ p: 3 }}>
+            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
               <Typography variant="h6" sx={{ mb: 1.5 }}>
                 Tasks by Status
               </Typography>
@@ -245,7 +244,8 @@ export function DashboardPage() {
                 <Skeleton variant="rounded" height={240} />
               ) : (
                 <BarChart
-                  height={240}
+                  height={220}
+                  yAxis={[{ min: 0, tickMinStep: 1 }]}
                   xAxis={[{ scaleType: 'band', data: ['To Do', 'In Progress', 'Done'] }]}
                   series={[
                     {
@@ -262,7 +262,7 @@ export function DashboardPage() {
               )}
             </Paper>
 
-            <Paper sx={{ p: 3 }}>
+            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
               <Typography variant="h6" sx={{ mb: 1.5 }}>
                 Tasks by Priority
               </Typography>
@@ -270,7 +270,8 @@ export function DashboardPage() {
                 <Skeleton variant="rounded" height={240} />
               ) : (
                 <BarChart
-                  height={240}
+                  height={220}
+                  yAxis={[{ min: 0, tickMinStep: 1 }]}
                   xAxis={[{ scaleType: 'band', data: ['Low', 'Medium', 'High'] }]}
                   series={[
                     {

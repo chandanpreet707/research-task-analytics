@@ -12,7 +12,7 @@ export const appTheme = createTheme({
       main: '#0f766e',
     },
     background: {
-      default: '#f8fafc',
+      default: '#f5f7fa',
       paper: '#ffffff',
     },
     text: {
@@ -22,10 +22,10 @@ export const appTheme = createTheme({
     divider: '#e2e8f0',
   },
   typography: {
-    fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
+    fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
     h4: { fontWeight: 600, letterSpacing: '-0.02em' },
-    h5: { fontWeight: 600, letterSpacing: '-0.01em' },
-    h6: { fontWeight: 600 },
+    h5: { fontWeight: 700, fontSize: '1.5rem', letterSpacing: '-0.025em' },
+    h6: { fontWeight: 650, fontSize: '1rem' },
     subtitle1: { fontWeight: 500 },
   },
   shape: {
@@ -44,7 +44,9 @@ export const appTheme = createTheme({
       styleOverrides: {
         root: {
           textTransform: 'none',
-          fontWeight: 500,
+          fontWeight: 600,
+          boxShadow: 'none',
+          '&:hover': { boxShadow: 'none' },
         },
       },
     },
