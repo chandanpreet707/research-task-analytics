@@ -1,76 +1,79 @@
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EAF6FF","primaryTextColor":"#182035","primaryBorderColor":"#0069B5","lineColor":"#58657A","secondaryColor":"#F8FAFC","tertiaryColor":"#FFFFFF","fontFamily":"Arial, sans-serif","fontSize":"16px","actorBkg":"#EAF6FF","actorBorder":"#0069B5","actorTextColor":"#182035","signalColor":"#58657A","noteBkgColor":"#F1F5F9","noteTextColor":"#182035"}}}%%
 classDiagram
+    direction TB
     class User {
         +UUID id
-        +String email
-        +String hashed_password
-        +DateTime created_at
+        +str email
+        +str hashed_password
+        +datetime created_at
     }
-
     class Task {
         +UUID id
         +UUID user_id
-        +String title
-        +String description
+        +str title
+        +str description
         +TaskStatus status
         +TaskPriority priority
-        +DateTime created_at
-        +DateTime completed_at
+        +datetime created_at
+        +datetime completed_at
     }
-
     class TaskStatus {
         <<enumeration>>
-        todo
-        in-progress
-        done
+        TODO
+        IN_PROGRESS
+        DONE
     }
-
     class TaskPriority {
         <<enumeration>>
-        low
-        medium
-        high
+        LOW
+        MEDIUM
+        HIGH
     }
-
     class AuthService {
-        +hash_password(plain_password: str) str
-        +verify_password(plain_password: str, hashed_password: str) bool
-        +create_access_token(user_id: UUID) str
-        +decode_access_token(token: str) UUID
-        +register_user(email: str, password: str) User
-        +authenticate_user(email: str, password: str) str
+        +hash_password()
+        +verify_password()
+        +create_access_token()
+        +decode_access_token()
+        +register_user() User
+        +authenticate_user() tuple~User,str~
     }
-
     class TaskService {
-        +list_tasks(user_id: UUID, filters) list~Task~
-        +get_task_for_user(user_id: UUID, task_id: UUID) Task
-        +create_task(user_id: UUID, payload) Task
-        +update_task(user_id: UUID, task_id: UUID, payload) Task
-        +delete_task(user_id: UUID, task_id: UUID) None
+        +list_tasks()
+        +get_task_for_user()
+        +create_task()
+        +update_task()
+        +delete_task()
     }
-
     class StatsService {
-        +get_user_stats(user_id: UUID) StatsSummary
+        +get_user_stats() StatsResponse
     }
-
     class ForecastService {
-        +compute_moving_average(daily_counts: list~int~) float
-        +get_user_forecast(user_id: UUID, window_days: int) ForecastResult
+        +get_user_forecast() ForecastResponse
     }
-
-    class SQLAlchemyRepository {
-        +Session db
-        +get_user_by_email(email: str) User
-        +query_user_tasks(user_id: UUID) list~Task~
-        +get_task_by_id_and_user(task_id: UUID, user_id: UUID) Task
-        +aggregate_daily_completions(user_id: UUID, start_utc, end_utc) list
+    class UserRepository {
+        +get_by_email()
+        +get_by_id()
+        +create()
     }
-
+    class TaskRepository {
+        +list_for_user()
+        +get_by_id_for_user()
+        +create()
+        +save()
+        +delete()
+    }
+    class AnalyticsRepository {
+        +get_task_stats_for_user()
+        +get_daily_completion_counts_in_window()
+        +get_completed_timestamps_in_window()
+    }
+    AuthService --> UserRepository
+    TaskService --> TaskRepository
+    StatsService --> AnalyticsRepository
+    ForecastService --> AnalyticsRepository
+    UserRepository ..> User
+    TaskRepository ..> Task
+    AnalyticsRepository ..> Task
     User "1" --> "0..*" Task : owns
-    Task --> TaskStatus : status
-    Task --> TaskPriority : priority
-    AuthService --> SQLAlchemyRepository : uses
-    TaskService --> SQLAlchemyRepository : enforces ownership
-    StatsService --> SQLAlchemyRepository : queries
-    ForecastService --> SQLAlchemyRepository : aggregates
-    SQLAlchemyRepository ..> User : persists
-    SQLAlchemyRepository ..> Task : persists
+    Task --> TaskStatus
+    Task --> TaskPriority

@@ -1,50 +1,36 @@
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EAF6FF","primaryTextColor":"#182035","primaryBorderColor":"#0069B5","lineColor":"#58657A","secondaryColor":"#F8FAFC","tertiaryColor":"#FFFFFF","fontFamily":"Arial, sans-serif","fontSize":"16px","actorBkg":"#EAF6FF","actorBorder":"#0069B5","actorTextColor":"#182035","signalColor":"#58657A","noteBkgColor":"#F1F5F9","noteTextColor":"#182035"}}}%%
 flowchart TB
-    User([Browser / Researcher])
-
-    subgraph Runtime["Application Runtime (Docker Compose)"]
-        subgraph FrontendContainer["Frontend Container (Nginx + React SPA)"]
-            Nginx[Nginx Reverse Proxy & Static Server]
-            SPA[React + TypeScript + Material UI]
-        end
-
-        subgraph BackendContainer["Backend Container (FastAPI Modular Monolith)"]
-            Routers[API Routers: Auth, Tasks, Analytics]
-            AuthGuard[JWT Auth Dependency]
-            AuthSvc[Auth Service: Argon2 & PyJWT]
-            TaskSvc[Task Service: CRUD & Ownership Enforcement]
-            StatsSvc[Statistics Service]
-            ForecastSvc[Forecasting Service: 28-Day Moving Avg]
-            DAL[SQLAlchemy 2.0 Data Access Layer]
-        end
-
-        subgraph DatabaseContainer["Database Container (PostgreSQL 16)"]
-            UsersTable[(users)]
-            TasksTable[(tasks\nPartial Index: idx_tasks_user_completed\nON user_id, completed_at WHERE status = 'done')]
-        end
+    Browser["Browser: React + TypeScript + MUI"]
+    Proxy["Nginx locally / Render static site in cloud"]
+    Browser <-->|HTTP or HTTPS| Proxy
+    subgraph Backend["FastAPI modular monolith"]
+        Router["REST API routers"]
+        Guard["JWT authentication dependency"]
+        Auth["AuthService"]
+        Tasks["TaskService"]
+        Stats["StatsService"]
+        Forecast["ForecastService"]
+        UsersRepo["UserRepository"]
+        TasksRepo["TaskRepository"]
+        AnalyticsRepo["AnalyticsRepository"]
+        Router --> Guard
+        Router --> Auth
+        Guard --> Auth
+        Router --> Tasks
+        Router --> Stats
+        Router --> Forecast
+        Auth --> UsersRepo
+        Tasks --> TasksRepo
+        Stats --> AnalyticsRepo
+        Forecast --> AnalyticsRepo
     end
-
-    subgraph Infra["CI/CD & Deployment Infrastructure (Non-Runtime)"]
-        GitHub[GitHub Primary Repository]
-        GitLabCI[GitLab CI/CD: Test, Typecheck, Build]
-        EC2[AWS EC2: SHA-Tagged Deploy & Rollback]
-        Render[Render.com: Optional Live Demo]
+    Proxy <-->|REST /api| Router
+    subgraph DB["PostgreSQL 16"]
+        Users[("users")]
+        Records[("tasks")]
+        Index["Partial index: user_id, completed_at<br/>WHERE status = 'done'"]
+        Index --- Records
     end
-
-    User -->|HTTP/HTTPS| Nginx
-    Nginx -->|Static Assets| SPA
-    Nginx -->|/api/* Proxy| Routers
-    Routers --> AuthGuard
-    Routers --> AuthSvc
-    AuthGuard --> TaskSvc
-    AuthGuard --> StatsSvc
-    AuthGuard --> ForecastSvc
-    AuthSvc --> DAL
-    TaskSvc --> DAL
-    StatsSvc --> DAL
-    ForecastSvc --> DAL
-    DAL --> UsersTable
-    DAL --> TasksTable
-
-    GitHub -.->|Mirror Push| GitLabCI
-    GitLabCI -.->|Immutable SHA Images| EC2
-    GitHub -.->|Optional Deploy| Render
+    UsersRepo --> Users
+    TasksRepo --> Records
+    AnalyticsRepo --> Records

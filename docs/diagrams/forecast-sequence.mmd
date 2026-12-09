@@ -1,0 +1,32 @@
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EAF6FF","primaryTextColor":"#182035","primaryBorderColor":"#0069B5","lineColor":"#58657A","secondaryColor":"#F8FAFC","tertiaryColor":"#FFFFFF","fontFamily":"Arial, sans-serif","fontSize":"16px","actorBkg":"#EAF6FF","actorBorder":"#0069B5","actorTextColor":"#182035","signalColor":"#58657A","noteBkgColor":"#F1F5F9","noteTextColor":"#182035"}}}%%
+sequenceDiagram
+    actor U as Researcher
+    participant UI as React
+    participant API as FastAPI
+    participant Auth as JWT dependency
+    participant F as ForecastService
+    participant R as AnalyticsRepository
+    participant DB as PostgreSQL
+    U->>UI: Open dashboard
+    UI->>API: GET /api/forecast with JWT
+    API->>Auth: get_current_user()
+    alt Missing or invalid authentication
+        Auth-->>API: HTTP 401
+        API-->>UI: 401 Unauthorized
+    else Valid authentication
+        Auth->>DB: Look up JWT subject via UserRepository
+        DB-->>Auth: Current user
+        Auth-->>API: Current user
+        API->>F: get_user_forecast(user_id)
+        F->>F: Compute 28 complete UTC days
+        F->>R: get_daily_completion_counts_in_window()
+        R->>DB: User-scoped COUNT grouped by UTC day
+        Note over R,DB: Partial index available to query planner
+        DB-->>R: Daily completion counts
+        R-->>F: Counts by date
+        F->>F: Zero-fill days and calculate mean
+        F->>F: Project seven daily predictions from today UTC
+        F-->>API: ForecastResponse
+        API-->>UI: 200 OK
+        UI-->>U: Render forecast chart
+    end
